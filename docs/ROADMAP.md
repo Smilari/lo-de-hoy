@@ -1,0 +1,41 @@
+# Roadmap
+
+One phase at a time. A phase is done when its exit criteria are met and `npm run check` passes. Update this file whenever a phase starts or ends.
+
+| #   | Phase                       | Status  |
+| --- | --------------------------- | ------- |
+| 1   | Core from Moss              | Done    |
+| 2   | Parity with the old version | Active  |
+| 3   | Replace the old version     | Planned |
+| 4   | Clean and alive (design)    | Planned |
+| 5   | Glanceable progress         | Planned |
+
+## 1. Core from Moss
+
+Done (ADR 0005): tasks with plain-language capture and dictation; Today (up to three), This week and Later, with overdue; drag between lists; first steps (built-in hints or Claude); repeats, dates and times; suggestion for Today with "not today"; focus timer; undo; goals (up to three, next milestone, reason, obstacle and if-then plan), steps linked to goals, taking a milestone back; weekly review on a chosen day; import (own exports and the previous version's) and export; Claude database with offline fallback; English and Spanish; sounds.
+
+## 2. Parity with the old version
+
+Everything the single-file version did that daily use relies on, before it is replaced:
+
+- Swipe a task right to complete it, left to delete it.
+- Keyboard shortcuts: N new, J and K move, X complete, H today, D later, Alt and arrows reorder, Delete, Enter open, R review, Z undo, O new goal, F focus, ? the list of shortcuts.
+- The personal weekly review checklist (empty the inbox, cleaning, finances, go through the tasks one by one) next to the current review steps.
+- Milestone suggestions from Claude when editing a goal.
+- The goals summary ("Rumbo") on the home screen.
+- First-load migration of the old data (`tareas`, `objetivos`, `repaso`), checked against a copy of the real data. Code done; verification pending.
+- Exit: nothing the maintainer uses daily is missing.
+
+## 3. Replace the old version
+
+- Publish in the Lo de Hoy artifact; the old collections stay untouched, so the previous version can be republished if needed.
+- Exit: a week of daily use without going back.
+
+## 4. Clean and alive (design)
+
+- A design pass with clean graphics and meaningful, light animation: completing, planning, moving, the focus timer, the review.
+- Dark theme review.
+
+## 5. Glanceable progress
+
+- A calm view of the week (what got done, steps toward each goal) on the home screen, never a score or a streak (see `docs/PRINCIPLES.md`).

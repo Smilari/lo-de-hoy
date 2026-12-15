@@ -1,0 +1,146 @@
+/*
+ * Design tokens: the single source of truth for Lo de Hoy's look.
+ * Chosen in phase 1 (see docs/GAME_DESIGN.md, "Visual direction").
+ * Components and the creature's SVG reference these variables, never raw values.
+ */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/manrope';
+
+:root {
+  /* Interface colors */
+  --color-ink: #1f2a1c;
+  --color-muted: #56614f;
+  --color-ground: #f1f3ee;
+  --color-surface: #ffffff;
+  --color-surface-soft: #f6f7f3;
+  --color-line: #e1e7da;
+  --color-line-strong: #d2dac8;
+  --color-accent: #47703a;
+  --color-accent-strong: #2f4f25;
+  --color-accent-soft: #e6ecdf;
+  --color-glow: #f2c46b;
+  /* Action text on the inverted toast surface. */
+  --color-on-ink-action: #f2c46b;
+
+  /* Primary actions: white text on --color-action passes WCAG AA (5.7:1). */
+  --color-action: #47703a;
+  --color-action-edge: #2f4f25;
+  --color-on-action: #ffffff;
+
+  /* Goals: told apart on tasks by a small dot */
+  --goal-0: #5f8a4a;
+  --goal-1: #c8873a;
+  --goal-2: #4a7fa8;
+  --goal-3: #a85a7a;
+
+  /* Typography */
+  --font-heading: 'Manrope Variable', 'Inter Variable', system-ui, sans-serif;
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text-xs: 0.8125rem; /* 13px */
+  --text-sm: 0.875rem; /* 14px */
+  --text-md: 1rem; /* 16px */
+  --text-lg: 1.0625rem; /* 17px */
+  --text-xl: 1.375rem; /* 22px */
+  --text-2xl: 1.75rem; /* 28px */
+  --text-3xl: 2.75rem; /* 44px */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-heading: 800;
+  --leading-tight: 1.1;
+  --leading-body: 1.5;
+  --tracking-heading: -0.02em;
+
+  /* Spacing (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Tactile surfaces: cards and buttons sit on a solid bottom edge and sink when pressed. */
+  --border-width: 2px;
+  --edge-depth: 4px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  /* Motion: soft and short. Reduced motion collapses durations below. */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --duration-pop: 150ms;
+  --duration-reward: 400ms;
+  --duration-breath: 4s;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Minimum size for anything tappable */
+  --touch-target: 44px;
+
+  color-scheme: light dark;
+}
+
+/* Dark theme: provisional values, to be reviewed before distribution.
+   The user's choice in Settings (data-appearance) wins. Without one, the app follows the
+   host's data-theme (set by the Claude viewer) and then the system preference. */
+:root[data-appearance='dark'],
+:root:not([data-appearance])[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #e3eadb;
+  --color-muted: #a9b5a0;
+  --color-ground: #131a11;
+  --color-surface: #1b2418;
+  --color-surface-soft: #212c1d;
+  --color-line: #33402e;
+  --color-line-strong: #3f4d39;
+  --color-accent: #9cc27f;
+  --color-accent-strong: #b9d6a3;
+  --color-accent-soft: #26341f;
+  --color-action: #9cc27f;
+  --color-action-edge: #6f9a57;
+  --color-on-action: #131a11;
+  --color-on-ink-action: #3f6a33;
+}
+
+:root[data-appearance='light'],
+:root:not([data-appearance])[data-theme='light'] {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance='light']):not([data-theme='light']) {
+    --color-ink: #e3eadb;
+    --color-muted: #a9b5a0;
+    --color-ground: #131a11;
+    --color-surface: #1b2418;
+    --color-surface-soft: #212c1d;
+    --color-line: #33402e;
+    --color-line-strong: #3f4d39;
+    --color-accent: #9cc27f;
+    --color-accent-strong: #b9d6a3;
+    --color-accent-soft: #26341f;
+    --color-action: #9cc27f;
+    --color-action-edge: #6f9a57;
+    --color-on-action: #131a11;
+    --color-on-ink-action: #3f6a33;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --duration-pop: 0ms;
+    --duration-reward: 0ms;
+    --duration-breath: 0ms;
+  }
+}

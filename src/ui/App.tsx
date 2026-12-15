@@ -1,0 +1,594 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { ParsedCapture } from '../domain/capture/parse';
+import { toLocalDate } from '../domain/date';
+import {
+  decodeFocus,
+  isFinished,
+  isRunning,
+  remaining,
+  settle,
+  startFocus,
+  type FocusSession,
+} from '../domain/focus';
+import { createBackup, readImport, type ImportPreview } from '../domain/transfer';
+import {
+  bucketOf,
+  createTask,
+  isOpen,
+  moveTo,
+  orderBetween,
+  nextRepetition,
+  TODAY_LIMIT,
+  type Task,
+  type TaskId,
+} from '../domain/task';
+import { createTranslator, type Locale, type MessageKey, type Params } from '../i18n';
+import {
+  canPlanToday,
+  edgeOrder,
+  lists as toLists,
+  moveOrder,
+  newTasks,
+  type EditableFields,
+} from '../state/tasks';
+import type { Dictation, FirstStepProvider, Sound } from '../platform/ports';
+import type { KeyValueStore, Repository } from '../storage/ports';
+import type { Goal } from '../domain/goal';
+import { isReviewDue, weekOf, type Review, type Weekday } from '../domain/review';
+import { activeGoals } from '../state/goals';
+import { reviewedWeeks } from '../state/reviews';
+import { openStepsByGoal, tidyItems, weekSummary } from '../state/review-steps';
+import { ReviewSheet } from './review/ReviewSheet';
+import { FocusSheet } from './focus/FocusSheet';
+import { clockLabel, dayLabel } from './format';
+import { useTick } from './hooks/useTick';
+import { suggestForToday } from '../state/suggest';
+import { GoalsArea } from './goals/GoalsArea';
+import { Home } from './Home';
+import { useHashRoute } from './hooks/useHashRoute';
+import type { Zone } from './hooks/useDragBoard';
+import { goalSpec, reviewSpec, taskSpec } from './hooks/stores';
+import { useSyncedStore } from './hooks/useSyncedStore';
+import { useToday } from './hooks/useToday';
+import { SettingsDialog, type ThemeSetting } from './shell/SettingsDialog';
+import { Toast, type ToastMessage } from './shell/Toast';
+import { TaskEditor } from './tasks/TaskEditor';
+
+export interface Settings {
+  readonly locale: Locale;
+  readonly theme: ThemeSetting;
+  readonly reviewDay: Weekday;
+  readonly sound: boolean;
+}
+
+/** `device` is browser storage used as a fallback inside Claude, where tasks would normally sync. */
+export interface Repositories {
+  readonly tasks: Repository<Task>;
+  readonly goals: Repository<Goal>;
+  readonly reviews: Repository<Review>;
+}
+
+export type StorageKind = 'artifact' | 'browser' | 'device' | 'memory';
+
+const STORAGE_NOTICE = { device: 'storage.offline', memory: 'storage.memory' } as const;
+
+export interface AppProps {
+  /** Null while storage is still being chosen. */
+  readonly repos: Repositories | null;
+  readonly storage: StorageKind | null;
+  readonly locales: readonly Locale[];
+  readonly initialSettings: Settings;
+  readonly onSettingsChange: (settings: Settings) => void;
+  readonly now: () => Date;
+  readonly newId: () => string;
+  /** Saves a file for the user; null where the platform cannot (then the backup is copied). */
+  readonly saveFile: ((filename: string, data: string) => Promise<void>) | null;
+  /** Per-device values, such as a running focus timer. */
+  readonly local: KeyValueStore;
+  readonly dictation: Dictation | null;
+  /** True where dictation can exist (inside Claude) even if this view lacks it. */
+  readonly dictationExpected: boolean;
+  readonly firstSteps: FirstStepProvider | null;
+  readonly sound: Sound;
+}
+
+const FOCUS_KEY = 'ldh.focus';
+
+export function App({
+  sound,
+  dictation,
+  dictationExpected,
+  firstSteps,
+  saveFile,
+  local,
+  repos,
+  storage,
+  locales,
+  initialSettings,
+  onSettingsChange,
+  now,
+  newId,
+}: AppProps) {
+  const [settings, setSettings] = useState(initialSettings);
+  const i18n = useMemo(() => createTranslator(settings.locale), [settings.locale]);
+  const today = useToday(now);
+  const { state, ready, dispatch } = useSyncedStore(repos?.tasks ?? null, taskSpec);
+  const goals = useSyncedStore(repos?.goals ?? null, goalSpec);
+  const reviews = useSyncedStore(repos?.reviews ?? null, reviewSpec);
+  const view = useMemo(() => toLists(state, today), [state, today]);
+  const [route, go] = useHashRoute();
+  useEffect(() => {
+    sound.setEnabled(settings.sound);
+  }, [sound, settings.sound]);
+  const [showReview, setShowReview] = useState(false);
+  const [reviewDismissed, setReviewDismissed] = useState(false);
+  const reviewDue =
+    reviews.ready &&
+    !reviewDismissed &&
+    isReviewDue(today, settings.reviewDay, reviewedWeeks(reviews.state));
+  const active = useMemo(() => activeGoals(goals.state), [goals.state]);
+  const goalColors = useMemo(() => new Map(active.map((g) => [g.id as string, g.color])), [active]);
+  const [editing, setEditing] = useState<TaskId | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [toast, setToast] = useState<(ToastMessage & { undo?: () => void }) | null>(null);
+  const captureRef = useRef<HTMLInputElement>(null);
+  const [focus, setFocusState] = useState<FocusSession | null>(() =>
+    decodeFocus(local.get(FOCUS_KEY)),
+  );
+  const [showFocus, setShowFocus] = useState(false);
+  const [skipped, setSkipped] = useState<ReadonlySet<TaskId>>(new Set());
+  const suggestion = useMemo(() => suggestForToday(view, today, skipped), [view, today, skipped]);
+  const focusRunning = focus !== null && isRunning(focus);
+  const time = useTick(now, focusRunning || showFocus, showFocus ? 250 : 1000);
+  const focusTask = focus ? state.tasks.get(focus.taskId) : undefined;
+
+  const setFocus = useCallback(
+    (session: FocusSession | null) => {
+      setFocusState(session);
+      local.set(FOCUS_KEY, session);
+    },
+    [local],
+  );
+
+  /** Shows a message; with `undo`, offers to take the last change back. */
+  const say = useCallback(
+    (text: string, undo?: () => void) => {
+      setToast({
+        id: Date.now(),
+        text,
+        ...(undo ? { undoLabel: i18n.t('toast.undo'), undo } : {}),
+      });
+    },
+    [i18n],
+  );
+  const undoTasks = useCallback(() => {
+    dispatch({ type: 'undo' });
+  }, [dispatch]);
+  const undoGoals = useCallback(() => {
+    goals.dispatch({ type: 'undo' });
+  }, [goals]);
+  const notify = useCallback(
+    (key: MessageKey, undoable = false, params?: Params) => {
+      say(i18n.t(key, params), undoable ? undoTasks : undefined);
+    },
+    [say, i18n, undoTasks],
+  );
+
+  const toDay = (iso: string) => {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? null : toLocalDate(date);
+  };
+
+  const data = {
+    preview: (text: string) => readImport(JSON.parse(text) as unknown, toDay),
+    countNew: (preview: ImportPreview) => {
+      const fresh = newTasks(state, preview.tasks);
+      const open = fresh.filter(isOpen).length;
+      const goalsNew = preview.goals.filter((g) => !goals.state.goals.has(g.id)).length;
+      return { open, done: fresh.length - open, goals: goalsNew };
+    },
+    onImport: (preview: ImportPreview) => {
+      const tasksAdded = dispatch({ type: 'import', tasks: preview.tasks });
+      const goalsAdded = goals.dispatch({ type: 'import', goals: preview.goals });
+      reviews.dispatch({ type: 'import', reviews: preview.reviews });
+      setShowSettings(false);
+      const counts = data.countNew(preview);
+      const text = [
+        tasksAdded ? i18n.plural('toast.imported', counts.open + counts.done) : '',
+        goalsAdded ? i18n.plural('toast.importedGoals', counts.goals) : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      say(text, () => {
+        if (tasksAdded) undoTasks();
+        if (goalsAdded) undoGoals();
+      });
+    },
+    backupMode: saveFile ? ('download' as const) : ('copy' as const),
+    onBackup: async () => {
+      const backup = JSON.stringify(
+        createBackup(
+          {
+            tasks: [...state.tasks.values()],
+            goals: [...goals.state.goals.values()],
+            reviews: [...reviews.state.reviews.values()],
+          },
+          now().toISOString(),
+        ),
+      );
+      if (saveFile) await saveFile(`lo-de-hoy-${today}.json`, backup);
+      else await navigator.clipboard.writeText(backup);
+    },
+  };
+
+  // A finished timer stops at zero (and says so once); a session whose task is gone ends.
+  useEffect(() => {
+    if (!focus) return;
+    if (ready && (!focusTask || !isOpen(focusTask))) {
+      setFocus(null);
+      setShowFocus(false);
+    } else if (isRunning(focus) && isFinished(focus, time)) {
+      setFocus(settle(focus, time));
+      sound.play('chime');
+      if (!showFocus) notify('focus.started');
+    }
+  }, [focus, focusTask, ready, time, showFocus, setFocus, notify, sound]);
+
+  const openFocus = (task: Task) => {
+    if (focus?.taskId !== task.id) setFocus(startFocus(task.id));
+    setShowFocus(true);
+  };
+
+  const dismissToast = useCallback(() => {
+    setToast(null);
+  }, []);
+
+  const changeSettings = (next: Settings) => {
+    setSettings(next);
+    onSettingsChange(next);
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = target?.closest('input, textarea, select, [contenteditable]');
+      if (
+        event.key === 'n' &&
+        !typing &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !document.querySelector('dialog[open]')
+      ) {
+        event.preventDefault();
+        captureRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  const add = (parsed: ParsedCapture) => {
+    const room = canPlanToday(state, today);
+    const base = createTask({
+      id: newId() as TaskId,
+      title: parsed.title,
+      createdAt: now().toISOString(),
+      due: parsed.due,
+      time: parsed.time,
+      repeat: parsed.repeat && parsed.due ? { ...parsed.repeat, start: parsed.due } : null,
+      order: edgeOrder(view.week, 'top'),
+    });
+    const task: Task = parsed.today && room ? { ...base, plannedFor: today } : base;
+    dispatch({ type: 'add', task });
+    sound.play('add');
+    if (parsed.today && !room) notify('capture.todayFull', true);
+    else {
+      const bucket = bucketOf(task, today);
+      notify(
+        bucket === 'today'
+          ? 'capture.addedToday'
+          : bucket === 'later'
+            ? 'capture.addedLater'
+            : 'capture.addedWeek',
+        true,
+      );
+    }
+  };
+
+  const toggle = (task: Task) => {
+    if (task.completedAt === null) {
+      sound.play('check');
+      dispatch({
+        type: 'complete',
+        id: task.id,
+        at: now().toISOString(),
+        day: today,
+        nextId: newId() as TaskId,
+      });
+      const next = task.repeat ? nextRepetition(task, task.id, '', today) : null;
+      if (next?.due)
+        notify('toast.completedRepeat', true, { when: dayLabel(next.due, today, i18n) });
+      else notify('toast.completed', true);
+    } else {
+      sound.play('uncheck');
+      dispatch({ type: 'reopen', id: task.id });
+    }
+  };
+
+  const plan = (task: Task) => {
+    if (dispatch({ type: 'planToday', id: task.id, today })) notify('toast.planned', true);
+    else notify('tasks.todayFull', false, { limit: TODAY_LIMIT });
+  };
+
+  const editingTask = editing ? state.tasks.get(editing) : undefined;
+  const isToday = editingTask ? bucketOf(editingTask, today) === 'today' : false;
+
+  const reorder = (list: readonly Task[], id: TaskId, index: number) => {
+    const order = moveOrder(list, id, index);
+    if (order !== null) dispatch({ type: 'reorder', id, order });
+  };
+
+  /** A step toward a goal: a task linked to it, at the end of this week's list. */
+  const addGoalStep = (goal: Goal, title: string) =>
+    dispatch({
+      type: 'add',
+      task: createTask({
+        id: newId() as TaskId,
+        title,
+        createdAt: now().toISOString(),
+        goalId: goal.id,
+        order: edgeOrder(view.week, 'bottom'),
+      }),
+    });
+
+  const listOf = (zone: Zone) => view[zone];
+
+  const canDrop = (id: string, from: Zone, to: Zone) => {
+    if (from === to) return true;
+    const task = state.tasks.get(id as TaskId);
+    if (!task || to === 'overdue') return false;
+    if (to === 'today' && !canPlanToday(state, today)) return false;
+    return moveTo(task, to, today) !== null;
+  };
+
+  const drop = (id: string, from: Zone, to: Zone, index: number) => {
+    if (from === to) {
+      reorder(listOf(to), id as TaskId, index);
+      return;
+    }
+    if (to === 'overdue') return;
+    const task = state.tasks.get(id as TaskId);
+    const dest = listOf(to);
+    const order = orderBetween(dest[index - 1]?.order, dest[index]?.order);
+    if (!task || !dispatch({ type: 'move', id: task.id, to, order, today })) return;
+    const postponed = to === 'week' && task.due !== null && task.due <= today;
+    notify(
+      to === 'today'
+        ? 'toast.planned'
+        : to === 'later'
+          ? 'toast.parked'
+          : postponed
+            ? 'toast.postponed'
+            : 'toast.toWeek',
+      true,
+    );
+  };
+
+  const move = (task: Task, direction: -1 | 1) => {
+    const list = [view.overdue, view.today, view.week, view.later].find((l) => l.includes(task));
+    const index = list?.indexOf(task) ?? -1;
+    if (list && index >= 0) reorder(list, task.id, index + direction);
+  };
+
+  return (
+    <>
+      {route === 'goals' ? (
+        <GoalsArea
+          i18n={i18n}
+          today={today}
+          now={now}
+          newId={newId}
+          goals={goals.state}
+          dispatchGoal={(action) => {
+            const changed = goals.dispatch(action);
+            if (changed && (action.type === 'reachMilestone' || action.type === 'achieve'))
+              sound.play('milestone');
+            return changed;
+          }}
+          lists={view}
+          dispatchTask={dispatch}
+          say={(text, target) => {
+            say(text, target === 'tasks' ? undoTasks : target === 'goals' ? undoGoals : undefined);
+          }}
+          onBack={() => {
+            go('home');
+          }}
+          onReview={() => {
+            setShowReview(true);
+          }}
+          onToggleTask={toggle}
+          onOpenTask={(task) => {
+            setEditing(task.id);
+          }}
+        />
+      ) : (
+        <Home
+          i18n={i18n}
+          today={today}
+          lists={view}
+          canPlanToday={canPlanToday(state, today)}
+          notice={
+            !ready
+              ? i18n.t('storage.loading')
+              : storage === 'device' || storage === 'memory'
+                ? i18n.t(STORAGE_NOTICE[storage])
+                : null
+          }
+          captureRef={captureRef}
+          onAdd={add}
+          onToggle={toggle}
+          onOpen={(task) => {
+            setEditing(task.id);
+          }}
+          onPlan={plan}
+          onDrop={drop}
+          canDrop={canDrop}
+          onFocus={openFocus}
+          dictation={dictation}
+          onDictationMissing={
+            dictationExpected
+              ? () => {
+                  say(i18n.t('capture.micUnavailable'));
+                }
+              : undefined
+          }
+          suggestion={suggestion}
+          onSkipSuggestion={(task) => {
+            setSkipped((prev) => new Set([...prev, task.id]));
+          }}
+          focus={
+            focus && focusRunning && !isFinished(focus, time)
+              ? { taskId: focus.taskId, label: clockLabel(remaining(focus, time)) }
+              : null
+          }
+          onSettings={() => {
+            setShowSettings(true);
+          }}
+          onGoals={() => {
+            go('goals');
+          }}
+          goalColors={goalColors}
+          reviewDue={reviewDue}
+          onStartReview={() => {
+            setShowReview(true);
+          }}
+          onDismissReview={() => {
+            setReviewDismissed(true);
+          }}
+        />
+      )}
+      {editingTask && (
+        <TaskEditor
+          key={editingTask.id}
+          task={editingTask}
+          i18n={i18n}
+          today={today}
+          firstSteps={firstSteps}
+          goals={active}
+          isToday={isToday}
+          canPlanToday={canPlanToday(state, today)}
+          onSave={(changes: Partial<EditableFields>) => {
+            dispatch({ type: 'update', id: editingTask.id, changes });
+            setEditing(null);
+          }}
+          onDelete={() => {
+            dispatch({ type: 'remove', id: editingTask.id });
+            setEditing(null);
+            notify('toast.deleted', true);
+          }}
+          onTogglePlan={() => {
+            if (isToday) {
+              const postponed = editingTask.due !== null && editingTask.due <= today;
+              dispatch({ type: 'unplan', id: editingTask.id, today });
+              notify(postponed ? 'toast.postponed' : 'toast.unplanned', true);
+            } else plan(editingTask);
+            setEditing(null);
+          }}
+          onMove={(direction) => {
+            move(editingTask, direction);
+          }}
+          onClose={() => {
+            setEditing(null);
+          }}
+        />
+      )}
+      {showFocus && focus && focusTask && (
+        <FocusSheet
+          task={focusTask}
+          session={focus}
+          i18n={i18n}
+          time={time}
+          onChange={setFocus}
+          onDone={() => {
+            setShowFocus(false);
+            setFocus(null);
+            toggle(focusTask);
+          }}
+          onClose={() => {
+            setShowFocus(false);
+            if (focus.elapsedMs === 0 && focus.startedAt === null) setFocus(null);
+          }}
+        />
+      )}
+      {showReview && (
+        <ReviewSheet
+          i18n={i18n}
+          summary={weekSummary(state, goals.state, weekOf(today))}
+          tidy={tidyItems(view, today)}
+          goals={active}
+          plannedSteps={openStepsByGoal(view)}
+          onPark={(task) => {
+            dispatch({ type: 'update', id: task.id, changes: { someday: true, due: null } });
+          }}
+          onDrop={(task) => {
+            dispatch({ type: 'remove', id: task.id });
+          }}
+          onSetMilestone={(goal, title) => {
+            goals.dispatch({ type: 'update', id: goal.id, changes: { nextMilestone: title } });
+          }}
+          onAddStep={(goal, title) => {
+            addGoalStep(goal, title);
+          }}
+          onFinish={() => {
+            reviews.dispatch({
+              type: 'complete',
+              review: { id: weekOf(today), doneAt: now().toISOString(), doneOn: today },
+            });
+            setShowReview(false);
+            sound.play('milestone');
+            say(i18n.t('review.toast.done'));
+          }}
+          onClose={() => {
+            setShowReview(false);
+          }}
+        />
+      )}
+      {showSettings && (
+        <SettingsDialog
+          i18n={i18n}
+          locales={locales}
+          theme={settings.theme}
+          onLocale={(locale) => {
+            changeSettings({ ...settings, locale });
+          }}
+          onTheme={(theme) => {
+            changeSettings({ ...settings, theme });
+          }}
+          sound={settings.sound}
+          onSound={(on) => {
+            changeSettings({ ...settings, sound: on });
+          }}
+          reviewDay={settings.reviewDay}
+          onReviewDay={(reviewDay) => {
+            changeSettings({ ...settings, reviewDay });
+          }}
+          data={data}
+          onClose={() => {
+            setShowSettings(false);
+          }}
+        />
+      )}
+      <Toast
+        toast={toast}
+        onUndo={() => {
+          toast?.undo?.();
+          setToast(null);
+        }}
+        onDismiss={dismissToast}
+      />
+    </>
+  );
+}
