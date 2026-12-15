@@ -541,6 +541,12 @@ export function App({
           onDrop={drop}
           canDrop={canDrop}
           onFocus={openFocus}
+          onSwipe={(id, action) => {
+            const task = state.tasks.get(id as TaskId);
+            if (!task || !isOpen(task)) return;
+            if (action === 'complete') toggle(task);
+            else remove(task);
+          }}
           dictation={dictation}
           onDictationMissing={
             dictationExpected

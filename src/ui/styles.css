@@ -101,7 +101,7 @@ button {
 
 .button--danger {
   background: transparent;
-  color: #b3402e;
+  color: var(--color-danger);
 }
 
 .icon-button {
@@ -1478,4 +1478,84 @@ kbd {
   border-radius: var(--radius-sm);
   background: var(--color-surface-soft);
   font: var(--weight-semibold) var(--text-xs) / 1.4 var(--font-body);
+}
+
+/* Swiping a row: right completes, left deletes. The row follows the finger and
+   uncovers a coloured strip with the action's icon. */
+.task-row {
+  touch-action: pan-y;
+}
+
+.task-list--swiping {
+  overflow: clip;
+}
+
+.task-row--swiping {
+  position: relative;
+  z-index: 1;
+  transform: translateX(var(--swipe-x, 0));
+}
+
+.task-row--settling {
+  transition: transform 180ms var(--ease-standard);
+}
+
+.task-row--swiping::before,
+.task-row--swiping::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.task-row--swiping::before {
+  width: calc(var(--swipe-x) * var(--swipe-dir, 1));
+  background: var(--swipe-color);
+  opacity: 0.55;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.task-row--swiping[data-armed]::before {
+  opacity: 1;
+}
+
+.task-row--swiping::after {
+  width: 52px;
+  background: var(--swipe-ink);
+  mask: var(--swipe-icon) center / 22px no-repeat;
+  transform: scale(0.8);
+  transition: transform var(--duration-base) var(--ease-pop);
+}
+
+.task-row--swiping[data-armed]::after {
+  transform: scale(1);
+}
+
+.task-row--swiping[data-swipe='complete'] {
+  --swipe-color: var(--color-action);
+  --swipe-ink: var(--color-on-action);
+  --swipe-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+
+.task-row--swiping[data-swipe='complete']::before {
+  right: 100%;
+}
+
+.task-row--swiping[data-swipe='complete']::after {
+  right: calc(100% + var(--swipe-x) - 52px);
+}
+
+.task-row--swiping[data-swipe='delete'] {
+  --swipe-dir: -1;
+  --swipe-color: var(--color-danger);
+  --swipe-ink: var(--color-on-danger);
+  --swipe-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3'/%3E%3C/svg%3E");
+}
+
+.task-row--swiping[data-swipe='delete']::before {
+  left: 100%;
+}
+
+.task-row--swiping[data-swipe='delete']::after {
+  left: calc(100% - var(--swipe-x) - 52px);
 }

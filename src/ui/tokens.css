@@ -25,6 +25,9 @@
   /* Primary actions: white text on --color-action passes WCAG AA (5.7:1). */
   --color-action: #47703a;
   --color-action-edge: #2f4f25;
+  /* Destructive actions; strong enough to carry white in both themes. */
+  --color-danger: #b3402e;
+  --color-on-danger: #ffffff;
   --color-on-action: #ffffff;
 
   /* Goals: told apart on tasks by a small dot */

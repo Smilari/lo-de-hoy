@@ -11,6 +11,8 @@ import type { Suggestion } from '../state/suggest';
 import type { Dictation } from '../platform/ports';
 import { TaskRow } from './tasks/TaskRow';
 import { useDragBoard, type DragBoardHandlers } from './hooks/useDragBoard';
+import type { SwipeAction } from './hooks/swipeMath';
+import { useSwipeRows } from './hooks/useSwipeRows';
 
 export interface HomeProps {
   readonly i18n: Translator;
@@ -26,6 +28,8 @@ export interface HomeProps {
   readonly onDrop: DragBoardHandlers['onDrop'];
   readonly canDrop: DragBoardHandlers['canDrop'];
   readonly onFocus: (task: Task) => void;
+  /** A row swiped past its trigger: right completes, left deletes. */
+  readonly onSwipe: (id: string, action: SwipeAction) => void;
   readonly dictation: Dictation | null;
   readonly onDictationMissing?: (() => void) | undefined;
   /** Shown under Today while it has room. */
@@ -66,6 +70,7 @@ export function Home(props: HomeProps) {
   const { i18n, today, lists } = props;
   const board = useRef<HTMLDivElement>(null);
   useDragBoard(board, { onDrop: props.onDrop, canDrop: props.canDrop });
+  useSwipeRows(board, props.onSwipe);
   const phone = useMediaQuery(PHONE_QUERY);
   const dateText = i18n.date(new Date(`${today}T12:00:00`), {
     weekday: 'long',
