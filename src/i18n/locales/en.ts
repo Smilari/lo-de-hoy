@@ -246,6 +246,8 @@ export const en = {
     memory: 'Storage is unavailable: tasks will be lost when you close this page.',
   },
   review: {
+    doneThisWeek: 'Done this week',
+    onDay: 'On {day}',
     title: 'Weekly review',
     cardText: 'A few minutes to look back and set up the week.',
     start: 'Start',

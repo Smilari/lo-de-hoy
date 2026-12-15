@@ -665,6 +665,16 @@ export function App({
                 }
               : null
           }
+          reviewHint={
+            stepsLeft(thisWeek, routineIds).length === 0
+              ? i18n.t('review.doneThisWeek')
+              : thisWeek
+                ? i18n.plural('review.stepsLeft', stepsLeft(thisWeek, routineIds).length)
+                : i18n.t('review.onDay', {
+                    // 4 January 2026 was a Sunday, so this lands on the review weekday.
+                    day: i18n.date(new Date(2026, 0, 4 + settings.reviewDay), { weekday: 'long' }),
+                  })
+          }
           onStartReview={() => {
             setShowReview(true);
           }}

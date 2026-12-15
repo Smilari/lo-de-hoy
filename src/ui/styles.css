@@ -101,7 +101,7 @@ button {
 
 .button--danger {
   background: transparent;
-  color: var(--color-danger);
+  color: var(--color-danger-ink);
 }
 
 .icon-button {
@@ -239,7 +239,7 @@ button {
   font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-danger);
+  color: var(--color-danger-ink);
 }
 
 .empty {
@@ -634,7 +634,7 @@ button {
 }
 
 .sheet::backdrop {
-  background: rgb(14 15 40 / 0.5);
+  background: var(--color-backdrop);
 }
 
 .sheet[open] {
@@ -802,7 +802,38 @@ button {
 }
 
 .choice__option input {
-  accent-color: var(--color-action);
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 50%;
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.choice__option input::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  transform: scale(0);
+  transition: transform var(--duration-pop) var(--ease-pop);
+}
+
+.choice__option input:checked {
+  border-color: var(--color-accent);
+}
+
+.choice__option input:checked::after {
+  transform: scale(1);
+}
+
+.choice__option input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .ideas {
@@ -999,14 +1030,15 @@ button {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--space-3);
+  gap: var(--space-4);
   width: 100%;
+  margin-top: var(--space-2);
 }
 
 .focus__secondary {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
 }
 
 /* ---------- Data (inside Settings) ---------- */
@@ -1030,7 +1062,7 @@ button {
 }
 
 .data__note--error {
-  color: var(--color-danger);
+  color: var(--color-danger-ink);
 }
 
 .data__actions {
@@ -1086,8 +1118,8 @@ button {
   gap: var(--space-4);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
   border-radius: var(--radius-md);
-  background: var(--color-ink);
-  color: var(--color-ground);
+  background: var(--color-toast);
+  color: var(--color-on-toast);
   font-weight: var(--weight-medium);
   pointer-events: auto;
   animation: rise var(--duration-base) var(--ease-out);
@@ -1099,7 +1131,7 @@ button {
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-on-ink-action);
+  color: var(--color-glow);
   font-weight: var(--weight-heading);
 }
 
@@ -2407,4 +2439,43 @@ kbd {
 .shooting-star--top {
   top: 24px;
   left: 20%;
+}
+
+/* The weekly review is always one tap away, even before its day comes. */
+.review-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border: var(--border-width) dashed var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink);
+  text-align: left;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.review-link:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-soft);
+}
+
+.review-link__title {
+  flex: 1;
+  font-family: var(--font-heading);
+  font-weight: var(--weight-heading);
+}
+
+.review-link__hint {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.review-link svg {
+  color: var(--color-muted);
+  transform: rotate(-90deg);
 }

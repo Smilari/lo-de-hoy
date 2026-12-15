@@ -28,8 +28,8 @@ interface Moment {
 
 const MOMENTS: readonly Moment[] = [
   { hour: 0, top: '#101236', bottom: '#1b1e4d', glow: '#8b7cff', glowStrength: 0.22, stars: 1 },
-  { hour: 5, top: '#171a47', bottom: '#2a2460', glow: '#ff9a7a', glowStrength: 0.2, stars: 0.7 },
-  { hour: 7, top: '#2a2f86', bottom: '#4a3f93', glow: '#ffb36b', glowStrength: 0.5, stars: 0 },
+  { hour: 5, top: '#171a47', bottom: '#2a2460', glow: '#ffa974', glowStrength: 0.2, stars: 0.7 },
+  { hour: 7, top: '#2a2f86', bottom: '#3f3f99', glow: '#ffc56b', glowStrength: 0.46, stars: 0 },
   { hour: 10, top: '#3338a8', bottom: '#3f47b8', glow: '#ffd98a', glowStrength: 0.34, stars: 0 },
   { hour: 13, top: '#343bb4', bottom: '#3b55bf', glow: '#9fd6ff', glowStrength: 0.36, stars: 0 },
   { hour: 17, top: '#3136a2', bottom: '#5a3f9e', glow: '#ff8a6e', glowStrength: 0.42, stars: 0 },

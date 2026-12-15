@@ -389,6 +389,14 @@ describe('App', () => {
     expect(screen.queryByText('Done')).toBeNull();
   });
 
+  it('keeps the weekly review one tap away before its day', () => {
+    setup();
+    const link = screen.getByRole('button', { name: /Weekly review/ });
+    expect(link.textContent).toContain('On Sunday');
+    fireEvent.click(link);
+    expect(screen.getByRole('heading', { name: 'Your week' })).toBeTruthy();
+  });
+
   it('works a task from the keyboard and lists the shortcuts', async () => {
     const { repo } = setup();
     capture('first');

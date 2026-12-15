@@ -19,8 +19,6 @@
   --color-accent-strong: light-dark(#31349a, #c3c5ff);
   --color-accent-soft: light-dark(#e8e9fb, #24275a);
   --color-glow: #ffcf6e;
-  /* Action text on the inverted toast surface. */
-  --color-on-ink-action: light-dark(#ffcf6e, #4a4fc2);
 
   /* Primary actions: white text on --color-action passes WCAG AA. */
   --color-action: light-dark(#4a4fc2, #a3a7ff);
@@ -28,6 +26,12 @@
   /* Destructive actions; strong enough to carry white in both themes. */
   --color-danger: #b3402e;
   --color-on-danger: #ffffff;
+  /* Destructive text (Delete, errors): lighter at night so it reads on dark surfaces. */
+  --color-danger-ink: light-dark(#b3402e, #ff9384);
+  /* The toast floats over everything: deep ink by day, a raised indigo at night. */
+  --color-toast: light-dark(#1c1d3a, #2c2f55);
+  --color-on-toast: light-dark(#f3f3fa, #eef0ff);
+  --color-backdrop: light-dark(rgb(14 15 40 / 0.45), rgb(0 0 0 / 0.6));
   --color-on-action: light-dark(#ffffff, #0f1020);
 
   /* Goals: told apart on tasks by a small dot */

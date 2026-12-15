@@ -249,6 +249,8 @@ export const es: Messages = {
     memory: 'No hay almacenamiento disponible: las tareas se perderán al cerrar esta página.',
   },
   review: {
+    doneThisWeek: 'Hecho esta semana',
+    onDay: 'El {day}',
     title: 'Repaso semanal',
     cardText: 'Unos minutos para mirar la semana y preparar la próxima.',
     start: 'Empezar',

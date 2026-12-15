@@ -34,8 +34,8 @@ Everything the single-file version did that daily use relies on, before it is re
 
 ## 4. Clean and alive (design)
 
-- A design pass with clean graphics and meaningful, light animation: completing, planning, moving, the focus timer, the review. Started: rows glide between lists, rise in and fade out with the View Transitions API (`src/ui/viewTransition.ts`). Then: a burst when completing, a bump on the Today count, an all-done moment with a shooting star, sheets that rise in, Later and Done that open smoothly, the page settling in on load, a breathing sky. Then the focus timer (gradient ring with a moving head, a halo that breathes while it runs, a blink when paused, a burst at the end) and the review (pages slide in, steps fill, routine and goals arrive in turn, the sky celebrates a finished review). Next: a dark theme review.
-- Dark theme review.
+- A design pass with clean graphics and meaningful, light animation: completing, planning, moving, the focus timer, the review. Started: rows glide between lists, rise in and fade out with the View Transitions API (`src/ui/viewTransition.ts`). Then: a burst when completing, a bump on the Today count, an all-done moment with a shooting star, sheets that rise in, Later and Done that open smoothly, the page settling in on load, a breathing sky. Then the focus timer (gradient ring with a moving head, a halo that breathes while it runs, a blink when paused, a burst at the end) and the review (pages slide in, steps fill, routine and goals arrive in turn, the sky celebrates a finished review). Dark theme reviewed: toast, backdrop, destructive text and radio buttons have their own night values.
+- Dark theme review. Done.
 - The background: the previous version's Today panel changed with the time of day (morning, day, afternoon, night with stars). Done in a cleaner form: the Today column is a sky panel interpolated minute by minute (`src/ui/sky.ts`), on an indigo palette.
 
 ## 5. Glanceable progress

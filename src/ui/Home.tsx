@@ -51,6 +51,8 @@ export interface HomeProps {
   /** This week's review while it is due: whether it has started and how much is left. */
   readonly review: { readonly started: boolean; readonly stepsLeft: number } | null;
   readonly onStartReview: () => void;
+  /** Shown under the lists when the review card is not: how this week's review stands. */
+  readonly reviewHint: string;
   readonly onDismissReview: () => void;
   /** CSS custom properties for the Today panel's sky at this time of day. */
   readonly sky: Record<string, string>;
@@ -337,6 +339,14 @@ export function Home(props: HomeProps) {
                 </section>
               ))}
             </details>
+          )}
+
+          {!props.review && (
+            <button type="button" class="review-link" onClick={props.onStartReview}>
+              <span class="review-link__title">{i18n.t('review.title')}</span>
+              <span class="review-link__hint">{props.reviewHint}</span>
+              <ChevronIcon />
+            </button>
           )}
         </div>
       </div>
