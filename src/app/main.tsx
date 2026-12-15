@@ -206,8 +206,11 @@ async function claudeRepositories(
     routine: createArtifactDbRepository(found.db, list('routine'), decodeRoutineStep),
   };
   // The first time, bring over what the previous Lo de Hoy kept in this artifact.
-  await migrateFromLegacy(found.db, `${base}/meta`, repos, toDay, now().toISOString()).catch(
-    () => null,
+  await migrateFromLegacy(found.db, list('meta'), repos, toDay, now().toISOString()).catch(
+    (error: unknown) => {
+      console.warn('Lo de Hoy: could not bring over the previous version’s data', error);
+      return null;
+    },
   );
   return repos;
 }

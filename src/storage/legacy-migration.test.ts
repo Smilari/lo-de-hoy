@@ -26,25 +26,32 @@ function fakeDb(initial: Record<string, Record<string, Record<string, unknown>>>
     data: () => docsOf(path).get(id),
   });
   const db: ArtifactDb = {
-    collection: (path) => ({
-      get: () => Promise.resolve({ docs: [...docsOf(path).keys()].map((id) => snap(path, id)) }),
-      onSnapshot: () => () => undefined,
-      doc: (id) => ({
-        get: () => Promise.resolve(snap(path, id)),
-        set: (data) => {
-          docsOf(path).set(id, data);
-          return Promise.resolve();
-        },
-        delete: () => {
-          docsOf(path).delete(id);
-          return Promise.resolve();
-        },
-      }),
-    }),
+    collection: (path) => {
+      // As in Claude's database, an even number of segments names a document.
+      if (path.split('/').length % 2 === 0) throw new Error(`${path} is not a collection`);
+      return collectionAt(path);
+    },
   };
+  const collectionAt = (path: string): ReturnType<ArtifactDb['collection']> => ({
+    get: () => Promise.resolve({ docs: [...docsOf(path).keys()].map((id) => snap(path, id)) }),
+    onSnapshot: () => () => undefined,
+    doc: (id) => ({
+      get: () => Promise.resolve(snap(path, id)),
+      set: (data) => {
+        docsOf(path).set(id, data);
+        return Promise.resolve();
+      },
+      delete: () => {
+        docsOf(path).delete(id);
+        return Promise.resolve();
+      },
+    }),
+  });
   return { db, collections };
 }
 
+/** Where the app keeps its marker, under the person's own lists. */
+const META = 'data/users/u/lists/meta';
 const toDay = (iso: string) => toLocalDate(new Date(iso));
 const repos = () => ({
   tasks: createMemoryRepository<Task>(),
@@ -81,22 +88,22 @@ describe('migration from the previous Lo de Hoy', () => {
   it('copies its tasks, goals and reviews once and leaves its collections alone', async () => {
     const { db, collections } = fakeDb(structuredClone(OLD));
     const target = repos();
-    const result = await migrateFromLegacy(db, 'meta', target, toDay, 'now');
+    const result = await migrateFromLegacy(db, META, target, toDay, 'now');
     expect(result).toEqual({ tasks: 2, goals: 1, reviews: 1, routine: 3 });
     expect((await target.reviews.list())[0]?.ticked).toEqual(['guided']);
     expect((await target.tasks.list()).length).toBe(result?.tasks);
     expect((await target.goals.list())[0]).toMatchObject({ id: 'o-pais', title: 'Move abroad' });
     expect(collections.get('tareas')?.size).toBe(3);
-    expect(collections.get('meta')?.get('legacy-migration')).toMatchObject({ letGo: 1 });
+    expect(collections.get(META)?.get('legacy-migration')).toMatchObject({ letGo: 1 });
 
     // A second load does nothing.
-    expect(await migrateFromLegacy(db, 'meta', target, toDay, 'later')).toBeNull();
+    expect(await migrateFromLegacy(db, META, target, toDay, 'later')).toBeNull();
   });
 
   it('starts no routine for someone who never used the previous version', async () => {
     const { db } = fakeDb({});
     const target = repos();
-    expect(await migrateFromLegacy(db, 'meta', target, toDay, 'now')).toMatchObject({
+    expect(await migrateFromLegacy(db, META, target, toDay, 'now')).toMatchObject({
       routine: 0,
     });
     expect(await target.routine.list()).toEqual([]);
@@ -109,7 +116,7 @@ describe('migration from the previous Lo de Hoy', () => {
       id: 'g',
       title: 'Already here',
     } as unknown as Goal);
-    expect(await migrateFromLegacy(db, 'meta', target, toDay, 'now')).toBeNull();
+    expect(await migrateFromLegacy(db, META, target, toDay, 'now')).toBeNull();
     expect(await target.tasks.list()).toEqual([]);
   });
 });
