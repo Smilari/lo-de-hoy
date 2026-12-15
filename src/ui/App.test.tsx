@@ -453,6 +453,9 @@ describe('App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('heading', { name: 'This week' })).toBeTruthy();
+    const direction = closest(screen.getByRole('heading', { name: 'Direction' }), 'section');
+    expect(within(direction).getByText('Next milestone: Budget ready')).toBeTruthy();
+    expect(within(direction).getByText('1 step')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Edit: List monthly costs' }));
     expect(screen.getByLabelText<HTMLInputElement>('Move out').checked).toBe(true);
   });

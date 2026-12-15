@@ -599,6 +599,8 @@ export function App({
             go('goals');
           }}
           goalColors={goalColors}
+          goals={active}
+          goalSteps={openStepsByGoal(view)}
           review={
             reviewDue
               ? {

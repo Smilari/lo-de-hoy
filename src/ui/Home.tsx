@@ -10,6 +10,8 @@ import { SuggestionCard } from './tasks/SuggestionCard';
 import type { Suggestion } from '../state/suggest';
 import type { Dictation } from '../platform/ports';
 import { TaskRow } from './tasks/TaskRow';
+import type { Goal } from '../domain/goal';
+import { GoalsSummary } from './goals/GoalsSummary';
 import { useDragBoard, type DragBoardHandlers } from './hooks/useDragBoard';
 import type { SwipeAction } from './hooks/swipeMath';
 import { useSwipeRows } from './hooks/useSwipeRows';
@@ -43,6 +45,9 @@ export interface HomeProps {
   readonly review: { readonly started: boolean; readonly stepsLeft: number } | null;
   readonly onStartReview: () => void;
   readonly onDismissReview: () => void;
+  /** Active goals and their open steps, for the summary under Today. */
+  readonly goals: readonly Goal[];
+  readonly goalSteps: ReadonlyMap<string, number>;
   /** Colour of each active goal, to mark its tasks. */
   readonly goalColors: ReadonlyMap<string, number>;
 }
@@ -168,6 +173,12 @@ export function Home(props: HomeProps) {
               />
             )}
           </section>
+          <GoalsSummary
+            i18n={i18n}
+            goals={props.goals}
+            openSteps={props.goalSteps}
+            onOpen={props.onGoals}
+          />
         </div>
 
         <div class="layout__lists">

@@ -302,6 +302,10 @@ export const es: Messages = {
     },
   },
   goals: {
+    summary: {
+      title: 'Rumbo',
+      steps: { one: '{count} paso', other: '{count} pasos' },
+    },
     open: 'Objetivos',
     back: 'Volver',
     title: 'Objetivos',

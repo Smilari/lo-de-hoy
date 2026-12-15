@@ -296,6 +296,10 @@ export const en = {
     },
   },
   goals: {
+    summary: {
+      title: 'Direction',
+      steps: { one: '{count} step', other: '{count} steps' },
+    },
     open: 'Goals',
     back: 'Back',
     title: 'Goals',
