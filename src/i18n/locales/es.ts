@@ -19,6 +19,7 @@ export const es: Messages = {
     count: { one: '{count} tarea', other: '{count} tareas' },
     todayFull: 'Hoy ya tiene {limit} tareas.',
     doneOfTotal: '{done} de {total} hechas',
+    allDoneToday: 'Todo listo por hoy. Lo demás puede esperar.',
     emptyToday: 'Elige hasta {limit} tareas para hoy.',
     emptyWeek: 'Todavía no hay nada para esta semana.',
     emptyLater: 'Nada guardado para después. Arrastra una tarea aquí para guardarla.',

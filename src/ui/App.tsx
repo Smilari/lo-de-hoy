@@ -169,6 +169,17 @@ export function App({
   const [showSettings, setShowSettings] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [wantsNewGoal, setWantsNewGoal] = useState(false);
+  /** The task completed a moment ago, so its row celebrates once. */
+  const [justCompleted, setJustCompleted] = useState<string | null>(null);
+  useEffect(() => {
+    if (justCompleted === null) return;
+    const timer = setTimeout(() => {
+      setJustCompleted(null);
+    }, 1500);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [justCompleted]);
   const newGoalOpened = useCallback(() => {
     setWantsNewGoal(false);
   }, []);
@@ -333,7 +344,10 @@ export function App({
         day: today,
         nextId: newId() as TaskId,
       } as const;
-      animate(() => dispatch(action));
+      animate(() => {
+        dispatch(action);
+        setJustCompleted(task.id);
+      });
       const next = task.repeat ? nextRepetition(task, task.id, '', today) : null;
       if (next?.due)
         notify('toast.completedRepeat', true, { when: dayLabel(next.due, today, i18n) });
@@ -357,9 +371,13 @@ export function App({
   const editingTask = editing ? state.tasks.get(editing) : undefined;
   const isToday = editingTask ? bucketOf(editingTask, today) === 'today' : false;
 
-  const reorder = (list: readonly Task[], id: TaskId, index: number) => {
+  /** Animated by default; a drop is not, since the row is already where the pointer left it. */
+  const reorder = (list: readonly Task[], id: TaskId, index: number, glide = true) => {
     const order = moveOrder(list, id, index);
-    if (order !== null) animate(() => dispatch({ type: 'reorder', id, order }));
+    if (order === null) return;
+    const change = () => dispatch({ type: 'reorder', id, order });
+    if (glide) animate(change);
+    else change();
   };
 
   /** A step toward a goal: a task linked to it, at the end of this week's list. */
@@ -387,28 +405,25 @@ export function App({
 
   const drop = (id: string, from: Zone, to: Zone, index: number) => {
     if (from === to) {
-      reorder(listOf(to), id as TaskId, index);
+      reorder(listOf(to), id as TaskId, index, false);
       return;
     }
     if (to === 'overdue') return;
     const task = state.tasks.get(id as TaskId);
     const dest = listOf(to);
     const order = orderBetween(dest[index - 1]?.order, dest[index]?.order);
-    if (!task) return;
-    animate(() => {
-      if (!dispatch({ type: 'move', id: task.id, to, order, today })) return;
-      const postponed = to === 'week' && task.due !== null && task.due <= today;
-      notify(
-        to === 'today'
-          ? 'toast.planned'
-          : to === 'later'
-            ? 'toast.parked'
-            : postponed
-              ? 'toast.postponed'
-              : 'toast.toWeek',
-        true,
-      );
-    });
+    if (!task || !dispatch({ type: 'move', id: task.id, to, order, today })) return;
+    const postponed = to === 'week' && task.due !== null && task.due <= today;
+    notify(
+      to === 'today'
+        ? 'toast.planned'
+        : to === 'later'
+          ? 'toast.parked'
+          : postponed
+            ? 'toast.postponed'
+            : 'toast.toWeek',
+      true,
+    );
   };
 
   const move = (task: Task, direction: -1 | 1) => {
@@ -626,6 +641,7 @@ export function App({
           goalColors={goalColors}
           sky={sky}
           done={done}
+          justCompleted={justCompleted}
           goals={active}
           goalSteps={openStepsByGoal(view)}
           review={

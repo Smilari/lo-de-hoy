@@ -22,6 +22,8 @@ export interface TaskRowProps {
   readonly goalColor?: number | null;
   /** Whether the row glides when lists change; off where the task may show twice. */
   readonly animated?: boolean;
+  /** Just completed: the check celebrates. A task that was already done just sits there. */
+  readonly celebrate?: boolean;
 }
 
 export function TaskRow({
@@ -37,12 +39,14 @@ export function TaskRow({
   focusLabel = null,
   goalColor = null,
   animated = true,
+  celebrate = false,
 }: TaskRowProps) {
   const when = whenLabel(task.due, task.time, today, i18n);
   const toggleLabel = i18n.t(done ? 'tasks.reopen' : 'tasks.complete', { title: task.title });
+  const justDone = done && celebrate;
   return (
     <li
-      class={`task-row${done ? ' task-row--done' : ''}`}
+      class={`task-row${done ? ' task-row--done' : ''}${justDone ? ' task-row--just-done' : ''}`}
       data-id={task.id}
       style={animated ? { viewTransitionName: transitionName(task.id) } : undefined}
     >

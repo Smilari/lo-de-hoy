@@ -22,6 +22,7 @@ export const en = {
     count: { one: '{count} task', other: '{count} tasks' },
     todayFull: 'Today already has {limit} tasks.',
     doneOfTotal: '{done} of {total} done',
+    allDoneToday: 'All done for today. The rest can wait.',
     emptyToday: 'Pick up to {limit} tasks for today.',
     emptyWeek: 'Nothing for this week yet.',
     emptyLater: 'Nothing parked for later. Drag a task here to park it.',

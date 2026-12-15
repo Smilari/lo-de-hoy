@@ -34,7 +34,7 @@ Everything the single-file version did that daily use relies on, before it is re
 
 ## 4. Clean and alive (design)
 
-- A design pass with clean graphics and meaningful, light animation: completing, planning, moving, the focus timer, the review. Started: rows glide between lists, rise in and fade out with the View Transitions API (`src/ui/viewTransition.ts`). Next: the focus timer and the review.
+- A design pass with clean graphics and meaningful, light animation: completing, planning, moving, the focus timer, the review. Started: rows glide between lists, rise in and fade out with the View Transitions API (`src/ui/viewTransition.ts`). Then: a burst when completing, a bump on the Today count, an all-done moment with a shooting star, sheets that rise in, Later and Done that open smoothly, the page settling in on load, a breathing sky. Next: the focus timer and the review.
 - Dark theme review.
 - The background: the previous version's Today panel changed with the time of day (morning, day, afternoon, night with stars). Done in a cleaner form: the Today column is a sky panel interpolated minute by minute (`src/ui/sky.ts`), on an indigo palette.
 

@@ -320,6 +320,7 @@ button {
 }
 
 .check {
+  position: relative;
   display: grid;
   place-items: center;
   width: var(--touch-target);
@@ -354,7 +355,6 @@ button {
 .task-row--done .check__mark {
   border-color: var(--color-action);
   background: var(--color-action);
-  animation: pop var(--duration-pop) var(--ease-pop);
 }
 
 @keyframes pop {
@@ -634,7 +634,28 @@ button {
 }
 
 .sheet::backdrop {
-  background: rgb(19 26 17 / 0.45);
+  background: rgb(14 15 40 / 0.5);
+}
+
+.sheet[open] {
+  animation: sheet-in var(--duration-slow) var(--ease-out);
+}
+
+.sheet[open]::backdrop {
+  animation: fade-in var(--duration-base) var(--ease-standard);
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .sheet__body {
@@ -1765,7 +1786,7 @@ kbd {
 .sky {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  /* No overflow clipping: a task dragged out of Today must stay visible. */
   padding: var(--space-5) var(--space-4);
   border-radius: var(--radius-lg);
   background: linear-gradient(170deg, var(--sky-top), var(--sky-bottom));
@@ -1782,6 +1803,7 @@ kbd {
   position: absolute;
   inset: 0;
   z-index: -1;
+  border-radius: inherit;
   pointer-events: none;
 }
 
@@ -1910,6 +1932,17 @@ kbd {
   animation-timing-function: var(--ease-out);
 }
 
+/* A row that stays only moves: show its new look at once, so its own animations
+   (the completion burst) are not washed out by a crossfade. */
+::view-transition-old(*):not(:only-child) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(*):not(:only-child) {
+  animation: none;
+}
+
 /* A row that appears (added, reopened, moved in) rises in; one that leaves fades away. */
 ::view-transition-new(*):only-child {
   animation: row-in 280ms var(--ease-out) both;
@@ -1931,4 +1964,231 @@ kbd {
     opacity: 0;
     transform: scale(0.97);
   }
+}
+
+/* ---------- Small celebrations and motion ---------- */
+
+/* Completing: the check pops, a ring and a few sparks burst out, the line strikes through. */
+.task-row--just-done .check__mark {
+  animation: pop var(--duration-pop) var(--ease-pop);
+}
+
+.task-row--just-done .check::before,
+.task-row--just-done .check::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+
+.task-row--just-done .check::before {
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 3px solid var(--color-action);
+  border-radius: 50%;
+  animation: burst-ring 640ms var(--ease-out) forwards;
+}
+
+.task-row--just-done .check::after {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  color: var(--color-accent);
+  animation: sparks 680ms var(--ease-out) forwards;
+}
+
+@keyframes burst-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+  55% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes sparks {
+  70% {
+    opacity: 1;
+  }
+  from {
+    opacity: 1;
+    box-shadow:
+      0 0 0 0 currentColor,
+      0 0 0 0 currentColor,
+      0 0 0 0 currentColor,
+      0 0 0 0 currentColor,
+      0 0 0 0 currentColor,
+      0 0 0 0 currentColor;
+  }
+  to {
+    opacity: 0;
+    box-shadow:
+      0 -22px 0 0 currentColor,
+      19px -11px 0 0 currentColor,
+      19px 11px 0 -1px currentColor,
+      0 22px 0 0 currentColor,
+      -19px 11px 0 -1px currentColor,
+      -19px -11px 0 0 currentColor;
+  }
+}
+
+.task-row--just-done .task-row__title {
+  animation: strike 360ms var(--ease-out);
+}
+
+@keyframes strike {
+  from {
+    color: var(--color-ink);
+    text-decoration-color: transparent;
+  }
+}
+
+/* The Today count gives a small bump when it changes. */
+.section__meta--bump {
+  display: inline-block;
+  animation: bump var(--duration-pop) var(--ease-pop);
+}
+
+@keyframes bump {
+  from {
+    transform: scale(1.25);
+  }
+}
+
+/* Everything in Today is done: a line of thanks, a shooting star, a brighter sky. */
+.sky__done {
+  position: relative;
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+  color: var(--color-glow);
+  font-weight: var(--weight-semibold);
+  animation: rise var(--duration-slow) var(--ease-out) both;
+}
+
+.shooting-star {
+  position: absolute;
+  top: -64px;
+  left: 30%;
+  width: 90px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #ffffff);
+  opacity: 0;
+  transform: rotate(-24deg);
+  animation: shoot 1100ms 200ms var(--ease-out) both;
+  pointer-events: none;
+}
+
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: translate(-40px, 20px) rotate(-24deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(180px, -60px) rotate(-24deg);
+  }
+}
+
+.sky--done::before {
+  animation: sky-glow 1600ms var(--ease-out);
+}
+
+@keyframes sky-glow {
+  from {
+    filter: brightness(1.8) saturate(1.3);
+  }
+}
+
+/* The light breathes slowly, so the panel never looks frozen. */
+.sky:not(.sky--done)::before {
+  animation: breathe 14s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Later and Done open and close smoothly where the browser can animate to auto. */
+:root {
+  interpolate-size: allow-keywords;
+}
+
+.later::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size var(--duration-slow) var(--ease-out),
+    content-visibility var(--duration-slow) allow-discrete;
+}
+
+.later[open]::details-content {
+  block-size: auto;
+}
+
+.later summary svg {
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+/* The page settles in on load: Today first, then the lists. */
+.layout__today,
+.layout__lists > * {
+  /* backwards, not both: a transform left behind would trap dragged rows. */
+  animation: rise var(--duration-slow) var(--ease-out) backwards;
+}
+
+.layout__lists > :nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.layout__lists > :nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.layout__lists > :nth-child(n + 4) {
+  animation-delay: 180ms;
+}
+
+/* Rows answer the pointer a little. */
+@media (hover: hover) {
+  .task-row:not(.task-row--done):hover {
+    background: var(--color-surface-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-row--just-done .check::before,
+  .task-row--just-done .check::after,
+  .shooting-star {
+    display: none;
+  }
+
+  .layout__today,
+  .layout__lists > *,
+  .sky::before,
+  .sky__done,
+  .section__meta--bump {
+    animation: none;
+  }
+}
+
+/* The sky is its own stacking context; while one of its rows is dragged it comes forward,
+   so the row passes over the lists instead of under them. */
+.sky:has(.task-row--dragging) {
+  z-index: 5;
 }

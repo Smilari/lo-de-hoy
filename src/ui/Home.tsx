@@ -21,6 +21,8 @@ export interface HomeProps {
   readonly i18n: Translator;
   readonly today: LocalDate;
   readonly lists: Lists;
+  /** The task completed a moment ago, which celebrates once. */
+  readonly justCompleted: string | null;
   /** Recently completed tasks by day, for the Done list at the end. */
   readonly done: readonly DoneDay[];
   readonly canPlanToday: boolean;
@@ -90,7 +92,9 @@ export function Home(props: HomeProps) {
   });
   const done = lists.doneToday.length;
   const total = done + lists.today.length;
+  const allDone = total > 0 && lists.today.length === 0 && lists.overdue.length === 0;
   const rowProps = { today, i18n, onToggle: props.onToggle, onOpen: props.onOpen };
+  const celebrate = (task: Task) => task.id === props.justCompleted;
   const colorOf = (task: Task) =>
     task.goalId ? (props.goalColors.get(task.goalId) ?? null) : null;
   const focusProps = (task: Task) => ({
@@ -125,14 +129,22 @@ export function Home(props: HomeProps) {
       {props.notice && <p class="notice">{props.notice}</p>}
 
       <div class="layout" ref={board}>
-        <div class="layout__today sky" style={props.sky}>
+        <div class={`layout__today sky${allDone ? ' sky--done' : ''}`} style={props.sky}>
           <section class="section" aria-labelledby="today-title">
             <div class="section__head">
               <h1 id="today-title">{i18n.t('tasks.bucket.today')}</h1>
               {total > 0 && (
-                <span class="section__meta">{i18n.t('tasks.doneOfTotal', { done, total })}</span>
+                <span key={done} class="section__meta section__meta--bump">
+                  {i18n.t('tasks.doneOfTotal', { done, total })}
+                </span>
               )}
             </div>
+            {allDone && (
+              <p class="sky__done" role="status">
+                <span class="shooting-star" aria-hidden="true" />
+                {i18n.t('tasks.allDoneToday')}
+              </p>
+            )}
             <div class="card" data-drop="today">
               {lists.overdue.length > 0 && (
                 <>
@@ -152,7 +164,13 @@ export function Home(props: HomeProps) {
               )}
               <ul class="task-list">
                 {lists.doneToday.map((task) => (
-                  <TaskRow key={task.id} task={task} done animated={false} {...rowProps} />
+                  <TaskRow
+                    key={task.id}
+                    task={task}
+                    done
+                    celebrate={celebrate(task)}
+                    {...rowProps}
+                  />
                 ))}
                 {lists.today.map((task) => (
                   <TaskRow
@@ -296,7 +314,14 @@ export function Home(props: HomeProps) {
                   <h3 class="done-list__heading">{pastDayLabel(day, today, i18n)}</h3>
                   <ul class="task-list">
                     {tasks.map((task) => (
-                      <TaskRow key={task.id} task={task} done animated={false} {...rowProps} />
+                      <TaskRow
+                        key={task.id}
+                        task={task}
+                        done
+                        animated={false}
+                        celebrate={celebrate(task)}
+                        {...rowProps}
+                      />
                     ))}
                   </ul>
                 </section>
