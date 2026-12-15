@@ -257,6 +257,11 @@ export function ReviewSheet(props: ReviewSheetProps) {
     ? ['routine', 'week', 'tidy', 'goals']
     : ['week', 'tidy', 'goals'];
   const [step, setStep] = useState(1);
+  const [direction, setDirection] = useState<'next' | 'back'>('next');
+  const goTo = (next: number) => {
+    setDirection(next > step ? 'next' : 'back');
+    setStep(next);
+  };
   const page = pages[step - 1] ?? 'week';
   const total = pages.length;
   useEffect(() => {
@@ -277,38 +282,40 @@ export function ReviewSheet(props: ReviewSheetProps) {
           ))}
         </div>
         <p class="review-muted">{i18n.t('review.stepOf', { step, total })}</p>
-        <h2 id="review-title" class="sheet__title">
-          {i18n.t(TITLES[page])}
-        </h2>
+        <div key={page} class={`review-page review-page--${direction}`}>
+          <h2 id="review-title" class="sheet__title">
+            {i18n.t(TITLES[page])}
+          </h2>
 
-        {page === 'routine' && <RoutineStepPage {...props} />}
-        {page === 'week' && <WeekStep i18n={i18n} summary={props.summary} />}
-        {page === 'tidy' && <TidyStep {...props} />}
-        {page === 'goals' && (
-          <div class="review-step">
-            <p class="review-muted">{i18n.t('review.goals.intro')}</p>
-            {props.goals.length === 0 ? (
-              <p class="review-empty">{i18n.t('review.goals.none')}</p>
-            ) : (
-              <ul class="review-goals">
-                {props.goals.map((goal) => (
-                  <GoalStep
-                    key={goal.id}
-                    goal={goal}
-                    i18n={i18n}
-                    planned={props.plannedSteps.get(goal.id) ?? 0}
-                    onSetMilestone={(title) => {
-                      props.onSetMilestone(goal, title);
-                    }}
-                    onAddStep={(title) => {
-                      props.onAddStep(goal, title);
-                    }}
-                  />
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+          {page === 'routine' && <RoutineStepPage {...props} />}
+          {page === 'week' && <WeekStep i18n={i18n} summary={props.summary} />}
+          {page === 'tidy' && <TidyStep {...props} />}
+          {page === 'goals' && (
+            <div class="review-step">
+              <p class="review-muted">{i18n.t('review.goals.intro')}</p>
+              {props.goals.length === 0 ? (
+                <p class="review-empty">{i18n.t('review.goals.none')}</p>
+              ) : (
+                <ul class="review-goals">
+                  {props.goals.map((goal) => (
+                    <GoalStep
+                      key={goal.id}
+                      goal={goal}
+                      i18n={i18n}
+                      planned={props.plannedSteps.get(goal.id) ?? 0}
+                      onSetMilestone={(title) => {
+                        props.onSetMilestone(goal, title);
+                      }}
+                      onAddStep={(title) => {
+                        props.onAddStep(goal, title);
+                      }}
+                    />
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
 
         <div class="sheet__actions">
           {step > 1 ? (
@@ -316,7 +323,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
               type="button"
               class="button button--ghost"
               onClick={() => {
-                setStep(step - 1);
+                goTo(step - 1);
               }}
             >
               {i18n.t('review.back')}
@@ -336,7 +343,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
               type="button"
               class="button button--primary"
               onClick={() => {
-                setStep(step + 1);
+                goTo(step + 1);
               }}
             >
               {i18n.t('review.next')}

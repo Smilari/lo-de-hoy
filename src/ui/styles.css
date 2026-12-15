@@ -863,6 +863,7 @@ button {
 
 .focus__clock {
   position: relative;
+  isolation: isolate;
   width: min(220px, 60vw);
   aspect-ratio: 1;
 }
@@ -884,13 +885,87 @@ button {
 }
 
 .focus__ring {
-  stroke: var(--color-action);
+  stroke: url(#focus-gradient);
   stroke-linecap: round;
   transition: stroke-dashoffset 250ms linear;
 }
 
-.focus__clock--done .focus__ring {
-  stroke: var(--color-glow);
+.focus__stop-a {
+  stop-color: var(--color-action);
+}
+
+.focus__stop-b {
+  stop-color: #9b6bff;
+}
+
+.focus__head {
+  fill: var(--color-surface);
+  stroke: var(--color-action);
+  stroke-width: 4;
+  transition:
+    cx 250ms linear,
+    cy 250ms linear;
+}
+
+.focus__clock--done .focus__stop-a,
+.focus__clock--done .focus__stop-b {
+  stop-color: var(--color-glow);
+}
+
+/* A soft halo breathes behind the clock while it runs: four seconds in, four out. */
+.focus__clock::before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-accent-soft) 40%, transparent 70%);
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-standard);
+}
+
+.focus__clock--running::before {
+  opacity: 1;
+  animation: halo 8s ease-in-out infinite;
+}
+
+@keyframes halo {
+  0%,
+  100% {
+    transform: scale(0.92);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+.focus__clock--paused .focus__digits {
+  animation: paused-blink 1.6s ease-in-out infinite;
+}
+
+.focus__clock--paused .focus__ring {
+  opacity: 0.55;
+}
+
+@keyframes paused-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Time is up: the ring turns gold, the clock pops and a ring bursts out. */
+.focus__clock--done {
+  animation: pop var(--duration-pop) var(--ease-pop);
+}
+
+.focus__clock--done::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--color-glow);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: burst-ring 900ms var(--ease-out) forwards;
 }
 
 .focus__time {
@@ -2246,4 +2321,90 @@ kbd {
     opacity: 1;
     transform: scale(1.1);
   }
+}
+
+/* Review: each page slides in from the side it comes from. */
+.review-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: page-next var(--duration-slow) var(--ease-out);
+}
+
+.review-page--back {
+  animation-name: page-back;
+}
+
+@keyframes page-next {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes page-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+.review-progress span {
+  position: relative;
+  overflow: hidden;
+}
+
+.review-progress span.is-on {
+  animation: fill-in var(--duration-slow) var(--ease-out);
+}
+
+@keyframes fill-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* Routine steps and goals arrive one after another. */
+.routine-checks li,
+.review-goals > li {
+  animation: rise var(--duration-slow) var(--ease-out) backwards;
+}
+
+.routine-checks li:nth-child(2),
+.review-goals > li:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.routine-checks li:nth-child(3),
+.review-goals > li:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.routine-checks li:nth-child(n + 4),
+.review-goals > li:nth-child(n + 4) {
+  animation-delay: 150ms;
+}
+
+/* A celebration on the sky, e.g. after the whole weekly review. */
+.sky.sky--celebrate::before {
+  animation: sky-glow 1600ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus__clock::before,
+  .focus__clock--done::after {
+    display: none;
+  }
+
+  .review-page,
+  .routine-checks li,
+  .review-goals > li,
+  .focus__clock--paused .focus__digits {
+    animation: none;
+  }
+}
+
+.shooting-star--top {
+  top: 24px;
+  left: 20%;
 }

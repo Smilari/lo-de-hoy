@@ -172,6 +172,17 @@ export function App({
   const [showSettings, setShowSettings] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [wantsNewGoal, setWantsNewGoal] = useState(false);
+  /** A moment of celebration on the sky, after the whole weekly review. */
+  const [celebrating, setCelebrating] = useState(false);
+  useEffect(() => {
+    if (!celebrating) return;
+    const timer = setTimeout(() => {
+      setCelebrating(false);
+    }, 2000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [celebrating]);
   /** The task completed a moment ago, so its row celebrates once. */
   const [justCompleted, setJustCompleted] = useState<string | null>(null);
   useEffect(() => {
@@ -643,6 +654,7 @@ export function App({
           sky={sky}
           done={done}
           justCompleted={justCompleted}
+          celebrating={celebrating}
           goals={active}
           goalSteps={openStepsByGoal(view)}
           review={
@@ -740,6 +752,7 @@ export function App({
             sound.play('milestone');
             const left = stepsLeft(thisWeek, routineIds).filter((id) => id !== GUIDED_STEP);
             say(i18n.t(left.length ? 'review.toast.forNow' : 'review.toast.done'));
+            if (!left.length) setCelebrating(true);
           }}
           onClose={() => {
             setShowReview(false);

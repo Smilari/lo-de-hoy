@@ -21,6 +21,8 @@ export interface HomeProps {
   readonly i18n: Translator;
   readonly today: LocalDate;
   readonly lists: Lists;
+  /** A short celebration on the sky, e.g. after the whole weekly review. */
+  readonly celebrating: boolean;
   /** The task completed a moment ago, which celebrates once. */
   readonly justCompleted: string | null;
   /** Recently completed tasks by day, for the Done list at the end. */
@@ -129,7 +131,15 @@ export function Home(props: HomeProps) {
       {props.notice && <p class="notice">{props.notice}</p>}
 
       <div class="layout" ref={board}>
-        <div class={`layout__today sky${allDone ? ' sky--done' : ''}`} style={props.sky}>
+        <div
+          class={`layout__today sky${allDone ? ' sky--done' : ''}${
+            props.celebrating ? ' sky--celebrate' : ''
+          }`}
+          style={props.sky}
+        >
+          {props.celebrating && (
+            <span class="shooting-star shooting-star--top" aria-hidden="true" />
+          )}
           <section class="section" aria-labelledby="today-title">
             <div class="section__head">
               <h1 id="today-title">{i18n.t('tasks.bucket.today')}</h1>

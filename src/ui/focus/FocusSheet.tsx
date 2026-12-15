@@ -74,8 +74,18 @@ export function FocusSheet({
           <p class="focus__step">{i18n.t('focus.firstStep', { step: task.firstStep })}</p>
         )}
 
-        <div class={`focus__clock${finished ? ' focus__clock--done' : ''}`}>
+        <div
+          class={`focus__clock focus__clock--${
+            finished ? 'done' : running ? 'running' : isFresh(session) ? 'fresh' : 'paused'
+          }`}
+        >
           <svg viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="focus-gradient" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" class="focus__stop-a" />
+                <stop offset="100%" class="focus__stop-b" />
+              </linearGradient>
+            </defs>
             <circle class="focus__track" cx="60" cy="60" r="54" />
             <circle
               class="focus__ring"
@@ -85,6 +95,14 @@ export function FocusSheet({
               stroke-dasharray={RING}
               stroke-dashoffset={RING * (1 - progress)}
             />
+            {progress > 0 && !finished && (
+              <circle
+                class="focus__head"
+                cx={60 + 54 * Math.cos(progress * 2 * Math.PI)}
+                cy={60 + 54 * Math.sin(progress * 2 * Math.PI)}
+                r="7"
+              />
+            )}
           </svg>
           <div class="focus__time">
             <span class="focus__digits" role="timer" aria-live="off">
