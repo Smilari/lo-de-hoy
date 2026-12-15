@@ -1,40 +1,40 @@
 /*
  * Design tokens: the single source of truth for Lo de Hoy's look.
- * Chosen in phase 1 (see docs/GAME_DESIGN.md, "Visual direction").
- * Components and the creature's SVG reference these variables, never raw values.
+ * An indigo palette (phase 4). Components reference these variables, never raw values;
+ * the Today panel's sky is computed in src/ui/sky.ts.
  */
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/manrope';
 
 :root {
   /* Interface colors */
-  --color-ink: #1f2a1c;
-  --color-muted: #56614f;
-  --color-ground: #f1f3ee;
+  --color-ink: #1c1d3a;
+  --color-muted: #5a5d80;
+  --color-ground: #f3f3fa;
   --color-surface: #ffffff;
-  --color-surface-soft: #f6f7f3;
-  --color-line: #e1e7da;
-  --color-line-strong: #d2dac8;
-  --color-accent: #47703a;
-  --color-accent-strong: #2f4f25;
-  --color-accent-soft: #e6ecdf;
-  --color-glow: #f2c46b;
+  --color-surface-soft: #f6f6fc;
+  --color-line: #e2e3f1;
+  --color-line-strong: #d0d2e8;
+  --color-accent: #4a4fc2;
+  --color-accent-strong: #31349a;
+  --color-accent-soft: #e8e9fb;
+  --color-glow: #ffcf6e;
   /* Action text on the inverted toast surface. */
-  --color-on-ink-action: #f2c46b;
+  --color-on-ink-action: #ffcf6e;
 
-  /* Primary actions: white text on --color-action passes WCAG AA (5.7:1). */
-  --color-action: #47703a;
-  --color-action-edge: #2f4f25;
+  /* Primary actions: white text on --color-action passes WCAG AA. */
+  --color-action: #4a4fc2;
+  --color-action-edge: #31349a;
   /* Destructive actions; strong enough to carry white in both themes. */
   --color-danger: #b3402e;
   --color-on-danger: #ffffff;
   --color-on-action: #ffffff;
 
   /* Goals: told apart on tasks by a small dot */
-  --goal-0: #5f8a4a;
-  --goal-1: #c8873a;
-  --goal-2: #4a7fa8;
-  --goal-3: #a85a7a;
+  --goal-0: #2f9e8a;
+  --goal-1: #e08a3c;
+  --goal-2: #3d8fd6;
+  --goal-3: #d0567f;
 
   /* Typography */
   --font-heading: 'Manrope Variable', 'Inter Variable', system-ui, sans-serif;
@@ -97,20 +97,20 @@
 :root[data-appearance='dark'],
 :root:not([data-appearance])[data-theme='dark'] {
   color-scheme: dark;
-  --color-ink: #e3eadb;
-  --color-muted: #a9b5a0;
-  --color-ground: #131a11;
-  --color-surface: #1b2418;
-  --color-surface-soft: #212c1d;
-  --color-line: #33402e;
-  --color-line-strong: #3f4d39;
-  --color-accent: #9cc27f;
-  --color-accent-strong: #b9d6a3;
-  --color-accent-soft: #26341f;
-  --color-action: #9cc27f;
-  --color-action-edge: #6f9a57;
-  --color-on-action: #131a11;
-  --color-on-ink-action: #3f6a33;
+  --color-ink: #e7e8f7;
+  --color-muted: #a4a7c8;
+  --color-ground: #0f1020;
+  --color-surface: #181a2f;
+  --color-surface-soft: #1f2239;
+  --color-line: #2b2e4a;
+  --color-line-strong: #383b5c;
+  --color-accent: #a3a7ff;
+  --color-accent-strong: #c3c5ff;
+  --color-accent-soft: #24275a;
+  --color-action: #a3a7ff;
+  --color-action-edge: #777cf0;
+  --color-on-action: #0f1020;
+  --color-on-ink-action: #4a4fc2;
 }
 
 :root[data-appearance='light'],
@@ -120,20 +120,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-appearance='light']):not([data-theme='light']) {
-    --color-ink: #e3eadb;
-    --color-muted: #a9b5a0;
-    --color-ground: #131a11;
-    --color-surface: #1b2418;
-    --color-surface-soft: #212c1d;
-    --color-line: #33402e;
-    --color-line-strong: #3f4d39;
-    --color-accent: #9cc27f;
-    --color-accent-strong: #b9d6a3;
-    --color-accent-soft: #26341f;
-    --color-action: #9cc27f;
-    --color-action-edge: #6f9a57;
-    --color-on-action: #131a11;
-    --color-on-ink-action: #3f6a33;
+    --color-ink: #e7e8f7;
+    --color-muted: #a4a7c8;
+    --color-ground: #0f1020;
+    --color-surface: #181a2f;
+    --color-surface-soft: #1f2239;
+    --color-line: #2b2e4a;
+    --color-line-strong: #383b5c;
+    --color-accent: #a3a7ff;
+    --color-accent-strong: #c3c5ff;
+    --color-accent-soft: #24275a;
+    --color-action: #a3a7ff;
+    --color-action-edge: #777cf0;
+    --color-on-action: #0f1020;
+    --color-on-ink-action: #4a4fc2;
   }
 }
 

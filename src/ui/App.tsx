@@ -54,6 +54,7 @@ import { suggestForToday } from '../state/suggest';
 import { GoalsArea } from './goals/GoalsArea';
 import { neighbourOf, ROW_SHORTCUTS, shortcutFor, stepFrom, type Shortcut } from './shortcuts';
 import { ShortcutsSheet } from './shell/ShortcutsSheet';
+import { skyAt, skyStyle } from './sky';
 import { Home } from './Home';
 import { useHashRoute } from './hooks/useHashRoute';
 import type { Zone } from './hooks/useDragBoard';
@@ -125,6 +126,12 @@ export function App({
   const [settings, setSettings] = useState(initialSettings);
   const i18n = useMemo(() => createTranslator(settings.locale), [settings.locale]);
   const today = useToday(now);
+  // The sky moves a little every minute; that is the only reason to re-render this often.
+  const minute = useTick(now, true, 60_000);
+  const sky = useMemo(() => {
+    const at = new Date(minute);
+    return skyStyle(skyAt(at.getHours() + at.getMinutes() / 60));
+  }, [minute]);
   const { state, ready, dispatch } = useSyncedStore(repos?.tasks ?? null, taskSpec);
   const goals = useSyncedStore(repos?.goals ?? null, goalSpec);
   const reviews = useSyncedStore(repos?.reviews ?? null, reviewSpec);
@@ -599,6 +606,7 @@ export function App({
             go('goals');
           }}
           goalColors={goalColors}
+          sky={sky}
           goals={active}
           goalSteps={openStepsByGoal(view)}
           review={

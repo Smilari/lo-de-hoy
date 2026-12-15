@@ -35,7 +35,7 @@ Everything the single-file version did that daily use relies on, before it is re
 
 - A design pass with clean graphics and meaningful, light animation: completing, planning, moving, the focus timer, the review.
 - Dark theme review.
-- The background: the previous version's Today panel changed with the time of day (morning, day, afternoon, night with stars). Bring it back in a cleaner form.
+- The background: the previous version's Today panel changed with the time of day (morning, day, afternoon, night with stars). Done in a cleaner form: the Today column is a sky panel interpolated minute by minute (`src/ui/sky.ts`), on an indigo palette.
 
 ## 5. Glanceable progress
 

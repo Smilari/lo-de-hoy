@@ -239,7 +239,7 @@ button {
   font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #b3402e;
+  color: var(--color-danger);
 }
 
 .empty {
@@ -446,7 +446,7 @@ button {
 }
 
 .drop-zone--refused {
-  border-color: #b3402e !important;
+  border-color: var(--color-danger) !important;
   background: transparent;
 }
 
@@ -934,7 +934,7 @@ button {
 }
 
 .data__note--error {
-  color: #b3402e;
+  color: var(--color-danger);
 }
 
 .data__actions {
@@ -1739,4 +1739,152 @@ kbd {
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   color: var(--color-muted);
+}
+
+/* ---------- Today's sky ----------
+   The Today column is a panel whose colour follows the time of day (src/ui/sky.ts):
+   a sun that crosses the top by day and stars at night. Cards on it keep their surface. */
+@property --sky-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #3338a8;
+}
+
+@property --sky-bottom {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #3f47b8;
+}
+
+@property --sky-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffd98a;
+}
+
+.sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(170deg, var(--sky-top), var(--sky-bottom));
+  color: #ffffff;
+  transition:
+    --sky-top 60s linear,
+    --sky-bottom 60s linear,
+    --sky-glow 60s linear;
+}
+
+.sky::before,
+.sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sky::before {
+  /* Screen lightens like real light instead of muddying the indigo. */
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    75% 60% at var(--sky-glow-x, 60%) var(--sky-glow-y, 0%),
+    color-mix(in srgb, var(--sky-glow) calc(var(--sky-glow-strength, 0.3) * 100%), transparent),
+    transparent 72%
+  );
+}
+
+.sky::after {
+  opacity: var(--sky-stars, 0);
+  background:
+    radial-gradient(1.5px 1.5px at 12% 14%, #fff, transparent),
+    radial-gradient(1px 1px at 27% 34%, rgb(255 255 255 / 0.7), transparent),
+    radial-gradient(1.5px 1.5px at 44% 9%, rgb(255 255 255 / 0.85), transparent),
+    radial-gradient(1px 1px at 61% 26%, rgb(255 255 255 / 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 79% 7%, #fff, transparent),
+    radial-gradient(1px 1px at 90% 31%, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(1px 1px at 35% 62%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 71% 58%, rgb(255 255 255 / 0.45), transparent),
+    radial-gradient(1px 1px at 16% 84%, rgb(255 255 255 / 0.35), transparent),
+    radial-gradient(1px 1px at 93% 78%, rgb(255 255 255 / 0.35), transparent);
+  animation: twinkle 7s ease-in-out infinite alternate;
+  transition: opacity 60s linear;
+}
+
+@keyframes twinkle {
+  from {
+    filter: brightness(0.75);
+  }
+
+  to {
+    filter: brightness(1.2);
+  }
+}
+
+/* At night in the dark theme the panel sinks a little further into the page. */
+:root[data-appearance='dark'] .sky,
+:root:not([data-appearance])[data-theme='dark'] .sky {
+  box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance='light']):not([data-theme='light']) .sky {
+    box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
+  }
+}
+
+.sky .card {
+  color: var(--color-ink);
+}
+
+.sky .section__head h1,
+.sky .section__head h2 {
+  color: #ffffff;
+}
+
+.sky .section__meta {
+  color: rgb(255 255 255 / 0.78);
+}
+
+.sky :focus-visible {
+  outline-color: var(--color-glow);
+}
+
+.sky .suggestion {
+  border-color: rgb(255 255 255 / 0.4);
+  background: rgb(255 255 255 / 0.08);
+}
+
+.sky .suggestion__label {
+  color: var(--color-glow);
+}
+
+.sky .suggestion__reason {
+  color: rgb(255 255 255 / 0.78);
+}
+
+.sky .suggestion .button--primary {
+  border-color: var(--color-glow);
+  background: var(--color-glow);
+  box-shadow: 0 var(--edge-depth) 0 #c99a3e;
+  color: #1c1d3a;
+}
+
+.sky .suggestion .button--ghost {
+  color: #ffffff;
+}
+
+@media (min-width: 960px) {
+  .sky {
+    padding: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky,
+  .sky::after {
+    transition: none;
+    animation: none;
+  }
 }

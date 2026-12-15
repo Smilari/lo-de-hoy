@@ -45,6 +45,8 @@ export interface HomeProps {
   readonly review: { readonly started: boolean; readonly stepsLeft: number } | null;
   readonly onStartReview: () => void;
   readonly onDismissReview: () => void;
+  /** CSS custom properties for the Today panel's sky at this time of day. */
+  readonly sky: Record<string, string>;
   /** Active goals and their open steps, for the summary under Today. */
   readonly goals: readonly Goal[];
   readonly goalSteps: ReadonlyMap<string, number>;
@@ -120,7 +122,7 @@ export function Home(props: HomeProps) {
       {props.notice && <p class="notice">{props.notice}</p>}
 
       <div class="layout" ref={board}>
-        <div class="layout__today">
+        <div class="layout__today sky" style={props.sky}>
           <section class="section" aria-labelledby="today-title">
             <div class="section__head">
               <h1 id="today-title">{i18n.t('tasks.bucket.today')}</h1>
