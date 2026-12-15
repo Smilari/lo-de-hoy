@@ -1364,12 +1364,6 @@ button {
   color: var(--color-accent);
 }
 
-.fold[open] {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
 /* ---------- Weekly review ---------- */
 .review-card {
   display: flex;
@@ -2482,14 +2476,20 @@ kbd {
 
 /* ---------- Page-wide changes ---------- */
 
-/* Switching language or theme crossfades the whole page instead of flashing. */
+/* Switching language or theme crossfades the whole page instead of flashing. Rows drop
+   their own names meanwhile, or they would float above the open dialog. */
+html[data-crossfade] .task-row {
+  view-transition-name: none !important;
+}
+
+/* Out, then in: the two never show at once, since the dialog can change height. */
 html[data-crossfade]::view-transition-old(*) {
   opacity: 1;
-  animation: vt-fade-out 180ms var(--ease-standard) both;
+  animation: vt-fade-out 140ms var(--ease-standard) both;
 }
 
 html[data-crossfade]::view-transition-new(*) {
-  animation: vt-fade-in 300ms var(--ease-standard) both;
+  animation: vt-fade-in 200ms 140ms var(--ease-standard) both;
 }
 
 @keyframes vt-fade-out {
@@ -2627,6 +2627,7 @@ html[data-crossfade]::view-transition-new(*) {
   overflow: clip;
   transition:
     block-size var(--duration-slow) var(--ease-out),
+    padding var(--duration-slow) var(--ease-out),
     content-visibility var(--duration-slow) allow-discrete;
 }
 
@@ -2649,6 +2650,10 @@ html[data-crossfade]::view-transition-new(*) {
   gap: var(--space-3);
 }
 
+.fold::details-content {
+  padding-top: 0;
+}
+
 .fold[open]::details-content {
-  padding-top: var(--space-1);
+  padding-top: var(--space-3);
 }
