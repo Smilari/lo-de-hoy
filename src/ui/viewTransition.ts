@@ -4,6 +4,7 @@
  * or the person prefers less motion, the change simply happens.
  */
 let latest: Promise<void> = Promise.resolve();
+let running: ViewTransition | null = null;
 
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,13 +20,26 @@ export function animate(update: () => void): void {
     update();
     return;
   }
+  // Quick taps (ticking and unticking the same task) must never wait on an animation:
+  // finish the running one at once and apply this change directly.
+  if (running) {
+    running.skipTransition();
+    // After the running change, in case its update has not been applied yet.
+    latest = latest.then(update);
+    return;
+  }
   const transition = document.startViewTransition(async () => {
     update();
     await rendered();
   });
+  running = transition;
   latest = transition.updateCallbackDone.catch(() => undefined);
   // A skipped transition (another one started, or a duplicate name) is not an error here.
-  transition.finished.catch(() => undefined);
+  transition.finished
+    .catch(() => undefined)
+    .finally(() => {
+      if (running === transition) running = null;
+    });
 }
 
 /** Resolves once the latest animated change is in the DOM, e.g. to move focus after it. */

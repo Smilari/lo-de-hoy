@@ -1777,6 +1777,19 @@ kbd {
   initial-value: #3f47b8;
 }
 
+/* The light drifts and swells a little, so the panel feels alive. */
+@property --sky-drift {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@property --sky-reach {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
 @property --sky-glow {
   syntax: '<color>';
   inherits: true;
@@ -1811,7 +1824,9 @@ kbd {
   /* Screen lightens like real light instead of muddying the indigo. */
   mix-blend-mode: screen;
   background: radial-gradient(
-    75% 60% at var(--sky-glow-x, 60%) var(--sky-glow-y, 0%),
+    calc(75% + var(--sky-reach)) calc(60% + var(--sky-reach)) at
+      calc(var(--sky-glow-x, 60%) + var(--sky-drift))
+      calc(var(--sky-glow-y, 0%) + var(--sky-drift) * 0.5),
     color-mix(in srgb, var(--sky-glow) calc(var(--sky-glow-strength, 0.3) * 100%), transparent),
     transparent 72%
   );
@@ -1836,11 +1851,11 @@ kbd {
 
 @keyframes twinkle {
   from {
-    filter: brightness(0.75);
+    filter: brightness(0.55);
   }
 
   to {
-    filter: brightness(1.2);
+    filter: brightness(1.35);
   }
 }
 
@@ -1925,6 +1940,11 @@ kbd {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
+}
+
+/* Taps go through to the page while rows are still gliding. */
+::view-transition {
+  pointer-events: none;
 }
 
 ::view-transition-group(*) {
@@ -2110,17 +2130,21 @@ kbd {
   }
 }
 
-/* The light breathes slowly, so the panel never looks frozen. */
+/* The light breathes: it swells, brightens and drifts sideways, then settles back. */
 .sky:not(.sky--done)::before {
-  animation: breathe 14s ease-in-out infinite alternate;
+  animation: breathe 9s ease-in-out infinite alternate;
 }
 
 @keyframes breathe {
   from {
-    opacity: 0.8;
+    opacity: 0.45;
+    --sky-drift: -8%;
+    --sky-reach: 0%;
   }
   to {
     opacity: 1;
+    --sky-drift: 8%;
+    --sky-reach: 24%;
   }
 }
 
@@ -2191,4 +2215,35 @@ kbd {
    so the row passes over the lists instead of under them. */
 .sky:has(.task-row--dragging) {
   z-index: 5;
+}
+
+/* Loading: a quiet line in the middle, only if it takes a moment */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 60vh;
+  color: var(--color-muted);
+  font-weight: var(--weight-medium);
+  animation: fade-in var(--duration-slow) var(--ease-standard);
+}
+
+.loading__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: breathe-dot 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes breathe-dot {
+  from {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
 }

@@ -54,6 +54,7 @@ import { useTick } from './hooks/useTick';
 import { suggestForToday } from '../state/suggest';
 import { GoalsArea } from './goals/GoalsArea';
 import { neighbourOf, ROW_SHORTCUTS, shortcutFor, stepFrom, type Shortcut } from './shortcuts';
+import { Loading } from './shell/Loading';
 import { ShortcutsSheet } from './shell/ShortcutsSheet';
 import { skyAt, skyStyle } from './sky';
 import { animate, settled } from './viewTransition';
@@ -139,6 +140,8 @@ export function App({
   const reviews = useSyncedStore(repos?.reviews ?? null, reviewSpec);
   const routineStore = useSyncedStore(repos?.routine ?? null, routineSpec);
   const routine = useMemo(() => routineList(routineStore.state), [routineStore.state]);
+  // The page appears whole, once every list is in, instead of filling in piece by piece.
+  const loaded = ready && goals.ready && reviews.ready && routineStore.ready;
   const view = useMemo(() => toLists(state, today), [state, today]);
   const done = useMemo(() => doneHistory(state), [state]);
   const [route, go] = useHashRoute();
@@ -554,7 +557,9 @@ export function App({
 
   return (
     <>
-      {route === 'goals' ? (
+      {!loaded ? (
+        <Loading label={i18n.t('storage.loading')} />
+      ) : route === 'goals' ? (
         <GoalsArea
           i18n={i18n}
           today={today}
@@ -593,11 +598,7 @@ export function App({
           lists={view}
           canPlanToday={canPlanToday(state, today)}
           notice={
-            !ready
-              ? i18n.t('storage.loading')
-              : storage === 'device' || storage === 'memory'
-                ? i18n.t(STORAGE_NOTICE[storage])
-                : null
+            storage === 'device' || storage === 'memory' ? i18n.t(STORAGE_NOTICE[storage]) : null
           }
           captureRef={captureRef}
           onAdd={add}
