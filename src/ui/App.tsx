@@ -56,6 +56,7 @@ import { GoalsArea } from './goals/GoalsArea';
 import { neighbourOf, ROW_SHORTCUTS, shortcutFor, stepFrom, type Shortcut } from './shortcuts';
 import { ShortcutsSheet } from './shell/ShortcutsSheet';
 import { skyAt, skyStyle } from './sky';
+import { animate, settled } from './viewTransition';
 import { Home } from './Home';
 import { useHashRoute } from './hooks/useHashRoute';
 import type { Zone } from './hooks/useDragBoard';
@@ -306,7 +307,7 @@ export function App({
       order: edgeOrder(view.week, 'top'),
     });
     const task: Task = parsed.today && room ? { ...base, plannedFor: today } : base;
-    dispatch({ type: 'add', task });
+    animate(() => dispatch({ type: 'add', task }));
     sound.play('add');
     if (parsed.today && !room) notify('capture.todayFull', true);
     else {
@@ -325,26 +326,32 @@ export function App({
   const toggle = (task: Task) => {
     if (task.completedAt === null) {
       sound.play('check');
-      dispatch({
+      const action = {
         type: 'complete',
         id: task.id,
         at: now().toISOString(),
         day: today,
         nextId: newId() as TaskId,
-      });
+      } as const;
+      animate(() => dispatch(action));
       const next = task.repeat ? nextRepetition(task, task.id, '', today) : null;
       if (next?.due)
         notify('toast.completedRepeat', true, { when: dayLabel(next.due, today, i18n) });
       else notify('toast.completed', true);
     } else {
       sound.play('uncheck');
-      dispatch({ type: 'reopen', id: task.id });
+      animate(() => dispatch({ type: 'reopen', id: task.id }));
     }
   };
 
   const plan = (task: Task) => {
-    if (dispatch({ type: 'planToday', id: task.id, today })) notify('toast.planned', true);
-    else notify('tasks.todayFull', false, { limit: TODAY_LIMIT });
+    if (!canPlanToday(state, today)) {
+      notify('tasks.todayFull', false, { limit: TODAY_LIMIT });
+      return;
+    }
+    animate(() => {
+      if (dispatch({ type: 'planToday', id: task.id, today })) notify('toast.planned', true);
+    });
   };
 
   const editingTask = editing ? state.tasks.get(editing) : undefined;
@@ -352,7 +359,7 @@ export function App({
 
   const reorder = (list: readonly Task[], id: TaskId, index: number) => {
     const order = moveOrder(list, id, index);
-    if (order !== null) dispatch({ type: 'reorder', id, order });
+    if (order !== null) animate(() => dispatch({ type: 'reorder', id, order }));
   };
 
   /** A step toward a goal: a task linked to it, at the end of this week's list. */
@@ -387,18 +394,21 @@ export function App({
     const task = state.tasks.get(id as TaskId);
     const dest = listOf(to);
     const order = orderBetween(dest[index - 1]?.order, dest[index]?.order);
-    if (!task || !dispatch({ type: 'move', id: task.id, to, order, today })) return;
-    const postponed = to === 'week' && task.due !== null && task.due <= today;
-    notify(
-      to === 'today'
-        ? 'toast.planned'
-        : to === 'later'
-          ? 'toast.parked'
-          : postponed
-            ? 'toast.postponed'
-            : 'toast.toWeek',
-      true,
-    );
+    if (!task) return;
+    animate(() => {
+      if (!dispatch({ type: 'move', id: task.id, to, order, today })) return;
+      const postponed = to === 'week' && task.due !== null && task.due <= today;
+      notify(
+        to === 'today'
+          ? 'toast.planned'
+          : to === 'later'
+            ? 'toast.parked'
+            : postponed
+              ? 'toast.postponed'
+              : 'toast.toWeek',
+        true,
+      );
+    });
   };
 
   const move = (task: Task, direction: -1 | 1) => {
@@ -415,7 +425,7 @@ export function App({
   const focusRow = (id: string | null) => {
     if (id === null) return;
     // After the change has rendered, so the row is where it now belongs.
-    requestAnimationFrame(() => {
+    void settled().then(() => {
       document
         .querySelector<HTMLElement>(`.task-row[data-id="${CSS.escape(id)}"] .task-row__body`)
         ?.focus();
@@ -428,20 +438,26 @@ export function App({
       return;
     }
     const postponed = task.due !== null && task.due <= today;
-    dispatch({ type: 'unplan', id: task.id, today });
-    notify(postponed ? 'toast.postponed' : 'toast.unplanned', true);
+    animate(() => {
+      dispatch({ type: 'unplan', id: task.id, today });
+      notify(postponed ? 'toast.postponed' : 'toast.unplanned', true);
+    });
   };
 
   const toggleLater = (task: Task) => {
     const to = bucketOf(task, today) === 'later' ? 'week' : 'later';
     const order = edgeOrder(view[to], 'top');
-    if (dispatch({ type: 'move', id: task.id, to, order, today }))
-      notify(to === 'later' ? 'toast.parked' : 'toast.toWeek', true);
+    animate(() => {
+      if (dispatch({ type: 'move', id: task.id, to, order, today }))
+        notify(to === 'later' ? 'toast.parked' : 'toast.toWeek', true);
+    });
   };
 
   const remove = (task: Task) => {
-    dispatch({ type: 'remove', id: task.id });
-    notify('toast.deleted', true);
+    animate(() => {
+      dispatch({ type: 'remove', id: task.id });
+      notify('toast.deleted', true);
+    });
   };
 
   const runShortcut = (shortcut: Shortcut, rowId: string | null) => {

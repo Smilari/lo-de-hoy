@@ -2,6 +2,7 @@ import type { LocalDate } from '../../domain/date';
 import type { Task } from '../../domain/task';
 import type { Translator } from '../../i18n';
 import { repeatLabel, whenLabel } from '../format';
+import { transitionName } from '../viewTransition';
 import { CheckIcon, PlayIcon, RepeatIcon, SunIcon } from '../icons';
 
 export interface TaskRowProps {
@@ -19,6 +20,8 @@ export interface TaskRowProps {
   readonly focusLabel?: string | null;
   /** Colour index of the task's goal, if it has an active one. */
   readonly goalColor?: number | null;
+  /** Whether the row glides when lists change; off where the task may show twice. */
+  readonly animated?: boolean;
 }
 
 export function TaskRow({
@@ -33,11 +36,16 @@ export function TaskRow({
   onFocus,
   focusLabel = null,
   goalColor = null,
+  animated = true,
 }: TaskRowProps) {
   const when = whenLabel(task.due, task.time, today, i18n);
   const toggleLabel = i18n.t(done ? 'tasks.reopen' : 'tasks.complete', { title: task.title });
   return (
-    <li class={`task-row${done ? ' task-row--done' : ''}`} data-id={task.id}>
+    <li
+      class={`task-row${done ? ' task-row--done' : ''}`}
+      data-id={task.id}
+      style={animated ? { viewTransitionName: transitionName(task.id) } : undefined}
+    >
       <button
         type="button"
         class="check"

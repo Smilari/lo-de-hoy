@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { settled } from '../viewTransition';
 import { swipeAction, swipeIntent, triggerDistance, type SwipeAction } from './swipeMath';
 
 const ROW = '.task-row[data-id]:not(.task-row--done)';
@@ -121,8 +122,11 @@ export function useSwipeRows(
         return;
       }
       settle(Math.sign(g.dx) * g.width, () => {
-        clear(g.row);
+        // The row stays out of view until the change is in, so it does not flash back.
         latest.current(id, action);
+        void settled().then(() => {
+          clear(g.row);
+        });
       });
     };
 

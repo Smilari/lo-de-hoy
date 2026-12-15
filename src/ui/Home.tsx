@@ -152,7 +152,7 @@ export function Home(props: HomeProps) {
               )}
               <ul class="task-list">
                 {lists.doneToday.map((task) => (
-                  <TaskRow key={task.id} task={task} done {...rowProps} />
+                  <TaskRow key={task.id} task={task} done animated={false} {...rowProps} />
                 ))}
                 {lists.today.map((task) => (
                   <TaskRow
@@ -296,7 +296,7 @@ export function Home(props: HomeProps) {
                   <h3 class="done-list__heading">{pastDayLabel(day, today, i18n)}</h3>
                   <ul class="task-list">
                     {tasks.map((task) => (
-                      <TaskRow key={task.id} task={task} done {...rowProps} />
+                      <TaskRow key={task.id} task={task} done animated={false} {...rowProps} />
                     ))}
                   </ul>
                 </section>

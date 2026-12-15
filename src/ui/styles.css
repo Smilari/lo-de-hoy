@@ -1897,3 +1897,38 @@ kbd {
 .done-list .task-row__title {
   color: var(--color-muted);
 }
+
+/* ---------- List changes (src/ui/viewTransition.ts) ----------
+   Only task rows are named, so the rest of the page swaps without a fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-out);
+}
+
+/* A row that appears (added, reopened, moved in) rises in; one that leaves fades away. */
+::view-transition-new(*):only-child {
+  animation: row-in 280ms var(--ease-out) both;
+}
+
+::view-transition-old(*):only-child {
+  animation: row-out 200ms var(--ease-standard) both;
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+@keyframes row-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
