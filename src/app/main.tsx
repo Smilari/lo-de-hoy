@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { toLocalDate } from '../domain/date';
 import { decodeGoal, type Goal } from '../domain/goal';
 import { decodeReview, DEFAULT_REVIEW_DAY, isWeekday, type Review } from '../domain/review';
+import { decodeRoutineStep, type RoutineStep } from '../domain/routine';
 import { decodeTask, type Task } from '../domain/task';
 import { isLocale, resolveLocale, SUPPORTED_LOCALES } from '../i18n';
 import { createArtifactDbRepository, type ArtifactDb } from '../storage/artifact-db';
@@ -195,6 +196,7 @@ async function claudeRepositories(
     tasks: createArtifactDbRepository(found.db, list('tasks'), decodeTask),
     goals: createArtifactDbRepository(found.db, list('goals'), decodeGoal),
     reviews: createArtifactDbRepository(found.db, list('reviews'), decodeReview),
+    routine: createArtifactDbRepository(found.db, list('routine'), decodeRoutineStep),
   };
   // The first time, bring over what the previous Lo de Hoy kept in this artifact.
   await migrateFromLegacy(found.db, `${base}/meta`, repos, toDay, now().toISOString()).catch(
@@ -220,6 +222,7 @@ async function chooseStorage(): Promise<{ repos: Repositories; kind: StorageKind
       tasks: createIndexedDbRepository<Task>(db, 'tasks'),
       goals: createIndexedDbRepository<Goal>(db, 'goals'),
       reviews: createIndexedDbRepository<Review>(db, 'reviews'),
+      routine: createIndexedDbRepository<RoutineStep>(db, 'routine'),
     };
     // Inside Claude this is a fallback: data will not reach other devices.
     return { repos, kind: window.claude ? 'device' : 'browser' };
@@ -229,6 +232,7 @@ async function chooseStorage(): Promise<{ repos: Repositories; kind: StorageKind
         tasks: createMemoryRepository<Task>(),
         goals: createMemoryRepository<Goal>(),
         reviews: createMemoryRepository<Review>(),
+        routine: createMemoryRepository<RoutineStep>(),
       },
       kind: 'memory',
     };

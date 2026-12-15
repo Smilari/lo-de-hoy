@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { toLocalDate } from '../domain/date';
 import type { Goal } from '../domain/goal';
 import type { Review } from '../domain/review';
+import type { RoutineStep } from '../domain/routine';
 import type { Task } from '../domain/task';
 import type { ArtifactDb, ArtifactDocSnapshot } from './artifact-db';
 import { migrateFromLegacy } from './legacy-migration';
@@ -49,6 +50,7 @@ const repos = () => ({
   tasks: createMemoryRepository<Task>(),
   goals: createMemoryRepository<Goal>(),
   reviews: createMemoryRepository<Review>(),
+  routine: createMemoryRepository<RoutineStep>(),
 });
 
 const OLD = {
@@ -80,7 +82,8 @@ describe('migration from the previous Lo de Hoy', () => {
     const { db, collections } = fakeDb(structuredClone(OLD));
     const target = repos();
     const result = await migrateFromLegacy(db, 'meta', target, toDay, 'now');
-    expect(result).toEqual({ tasks: 2, goals: 1, reviews: 1 });
+    expect(result).toEqual({ tasks: 2, goals: 1, reviews: 1, routine: 3 });
+    expect((await target.reviews.list())[0]?.ticked).toEqual(['guided']);
     expect((await target.tasks.list()).length).toBe(result?.tasks);
     expect((await target.goals.list())[0]).toMatchObject({ id: 'o-pais', title: 'Move abroad' });
     expect(collections.get('tareas')?.size).toBe(3);
@@ -88,6 +91,15 @@ describe('migration from the previous Lo de Hoy', () => {
 
     // A second load does nothing.
     expect(await migrateFromLegacy(db, 'meta', target, toDay, 'later')).toBeNull();
+  });
+
+  it('starts no routine for someone who never used the previous version', async () => {
+    const { db } = fakeDb({});
+    const target = repos();
+    expect(await migrateFromLegacy(db, 'meta', target, toDay, 'now')).toMatchObject({
+      routine: 0,
+    });
+    expect(await target.routine.list()).toEqual([]);
   });
 
   it('does nothing when the new lists already hold data', async () => {

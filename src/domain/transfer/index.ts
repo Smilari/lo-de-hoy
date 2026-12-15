@@ -1,6 +1,7 @@
 import type { LocalDate } from '../date';
 import type { Goal } from '../goal';
 import type { Review } from '../review';
+import type { RoutineStep } from '../routine';
 import type { Task } from '../task';
 import { isBackup, readBackup } from './backup';
 import { isLegacyExport, readLegacy } from './legacy';
@@ -16,6 +17,8 @@ export interface ImportPreview {
   readonly tasks: readonly Task[];
   readonly goals: readonly Goal[];
   readonly reviews: readonly Review[];
+  /** Added only where there is no routine yet. */
+  readonly routine: readonly RoutineStep[];
   /** Tasks left out on purpose (let go in the previous app). */
   readonly skipped: number;
   /** Entries that could not be read. */

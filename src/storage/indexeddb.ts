@@ -1,9 +1,9 @@
 import type { Repository } from './ports';
 
 const DB_NAME = 'lo-de-hoy';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 /** Every object store the app uses. Adding one means bumping DB_VERSION. */
-export const STORES = ['tasks', 'goals', 'reviews'] as const;
+export const STORES = ['tasks', 'goals', 'reviews', 'routine'] as const;
 export type StoreName = (typeof STORES)[number];
 
 function request<T>(req: IDBRequest<T>): Promise<T> {

@@ -1,7 +1,8 @@
 import { isLocalDate, parseLocalDate, type LocalDate } from '../date';
 import type { Repeat, RepeatUnit } from '../repeat';
 import { GOAL_COLORS, type Goal, type GoalId, type Milestone } from '../goal';
-import { weekOf, type Review } from '../review';
+import { GUIDED_STEP, weekOf, type Review } from '../review';
+import type { RoutineStep } from '../routine';
 import type { Task, TaskId } from '../task';
 
 /**
@@ -18,6 +19,8 @@ export interface LegacyResult {
   readonly tasks: Task[];
   readonly goals: Goal[];
   readonly reviews: Review[];
+  /** Its fixed review checklist, to start this version's routine with. */
+  readonly routine: readonly RoutineStep[];
   /** Tasks that were let go ("soltadas") rather than done: left behind on purpose. */
   readonly droppedSkipped: number;
   readonly invalid: number;
@@ -128,22 +131,39 @@ function toGoal(
   };
 }
 
+/**
+ * The previous version's review checklist, which was fixed. Its ids are kept, so the
+ * weeks already ticked still match these steps.
+ */
+export const LEGACY_ROUTINE: readonly RoutineStep[] = [
+  { id: 'mail', title: 'Vaciar el mail', order: 1 },
+  { id: 'limpieza', title: 'Limpieza', order: 2 },
+  { id: 'finanzas', title: 'Revisar finanzas', order: 3 },
+];
+
+/** Its guided checklist items ("tareas", "rumbo") are this version's guided part. */
+const GUIDED_KEYS = new Set(['tareas', 'rumbo']);
+
 /** Reviews were kept by day with a checklist; any ticked item counts as a review that week. */
 function toReviews(raw: unknown): Review[] {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return [];
   const byWeek = new Map<LocalDate, Review>();
   for (const [day, items] of Object.entries(raw as Record<string, unknown>)) {
     if (!isLocalDate(day) || typeof items !== 'object' || items === null) continue;
-    if (!Object.values(items as Record<string, unknown>).some((v) => v === true)) continue;
+    const keys = Object.entries(items as Record<string, unknown>)
+      .filter(([key, value]) => value === true && key !== 'saltado')
+      .map(([key]) => (GUIDED_KEYS.has(key) ? GUIDED_STEP : key));
+    if (!keys.length) continue;
     const week = weekOf(day);
-    if (!byWeek.has(week))
-      byWeek.set(week, { id: week, doneAt: `${day}T12:00:00.000Z`, doneOn: day });
+    const ticked = [...new Set([...(byWeek.get(week)?.ticked ?? []), ...keys])];
+    const first = byWeek.get(week) ?? { id: week, doneAt: `${day}T12:00:00.000Z`, doneOn: day };
+    byWeek.set(week, { ...first, ticked });
   }
   return [...byWeek.values()];
 }
 
 /**
- * Converts an export of the previous version into tasks, goals and reviews. `toDay` turns a timestamp into the user's
+ * Converts an export of the previous version into tasks, goals, reviews and a routine. `toDay` turns a timestamp into the user's
  * local day; it is passed in so this stays independent of the time zone.
  */
 export function readLegacy(raw: unknown, toDay: (iso: string) => LocalDate | null): LegacyResult {
@@ -160,13 +180,7 @@ export function readLegacy(raw: unknown, toDay: (iso: string) => LocalDate | nul
   });
   const reviews = toReviews(r.repaso);
   if (!Array.isArray(list))
-    return {
-      tasks,
-      goals,
-      reviews,
-      droppedSkipped,
-      invalid,
-    };
+    return { tasks, goals, reviews, routine: LEGACY_ROUTINE, droppedSkipped, invalid };
   for (const item of list) {
     const result =
       typeof item === 'object' && item !== null
@@ -176,11 +190,5 @@ export function readLegacy(raw: unknown, toDay: (iso: string) => LocalDate | nul
     else if (result) tasks.push(result);
     else invalid++;
   }
-  return {
-    tasks,
-    goals,
-    reviews,
-    droppedSkipped,
-    invalid,
-  };
+  return { tasks, goals, reviews, routine: LEGACY_ROUTINE, droppedSkipped, invalid };
 }

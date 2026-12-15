@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { LocalDate } from '../domain/date';
 import { createGoal, type GoalId } from '../domain/goal';
-import type { Review } from '../domain/review';
 import { activeGoals, emptyGoals, goalEvents, reduceGoals, type GoalAction } from './goals';
-import { emptyReviews, reduceReviews, reviewEvents, reviewedWeeks } from './reviews';
+import { emptyReviews, reduceReviews, reviewEvents } from './reviews';
 
 const day = '2026-12-20' as LocalDate;
 const make = (id: string, title = id) =>
@@ -65,11 +64,14 @@ describe('goals state', () => {
 });
 
 describe('reviews state', () => {
-  it('records one review per week', () => {
-    const review: Review = { id: '2026-12-14' as LocalDate, doneAt: 'x', doneOn: day };
-    const state = reduceReviews(emptyReviews, { type: 'complete', review });
-    expect(reduceReviews(state, { type: 'complete', review })).toBe(state);
-    expect(reviewedWeeks(state).has(review.id)).toBe(true);
+  it('records one review per week as its steps are ticked', () => {
+    const week = '2026-12-14' as LocalDate;
+    const tick = (step: string, on = true) =>
+      ({ type: 'tick', week, step, on, at: 'x', day }) as const;
+    const state = reduceReviews(emptyReviews, tick('mail'));
+    expect(reduceReviews(state, tick('mail'))).toBe(state);
+    expect(state.reviews.get(week)?.ticked).toEqual(['mail']);
+    expect(reduceReviews(state, tick('mail', false)).reviews.get(week)?.ticked).toEqual([]);
     expect(reviewEvents(state)).toEqual([{ kind: 'weekly-review-done', day }]);
   });
 });

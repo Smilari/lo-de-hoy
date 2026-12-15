@@ -1,5 +1,6 @@
 import { decodeGoal, type Goal } from '../goal';
 import { decodeReview, type Review } from '../review';
+import { decodeRoutineStep, type RoutineStep } from '../routine';
 import { decodeTask, type Task } from '../task';
 
 /**
@@ -14,12 +15,14 @@ export interface Backup {
   readonly tasks: readonly Task[];
   readonly goals: readonly Goal[];
   readonly reviews: readonly Review[];
+  readonly routine: readonly RoutineStep[];
 }
 
 export interface BackupContent {
   readonly tasks: readonly Task[];
   readonly goals: readonly Goal[];
   readonly reviews: readonly Review[];
+  readonly routine: readonly RoutineStep[];
 }
 
 export function createBackup(content: BackupContent, exportedAt: string): Backup {
@@ -41,14 +44,16 @@ function readList<T>(
 
 /** Reads an export (untrusted): entries that do not validate are counted, not imported. */
 export function readBackup(raw: unknown): BackupContent & { invalid: number } {
-  const r = raw as Partial<Record<'tasks' | 'goals' | 'reviews', unknown>>;
+  const r = raw as Partial<Record<'tasks' | 'goals' | 'reviews' | 'routine', unknown>>;
   const tasks = readList(r.tasks, decodeTask);
   const goals = readList(r.goals, decodeGoal);
   const reviews = readList(r.reviews, decodeReview);
+  const routine = readList(r.routine, decodeRoutineStep);
   return {
     tasks: tasks.items,
     goals: goals.items,
     reviews: reviews.items,
-    invalid: tasks.invalid + goals.invalid + reviews.invalid,
+    routine: routine.items,
+    invalid: tasks.invalid + goals.invalid + reviews.invalid + routine.invalid,
   };
 }

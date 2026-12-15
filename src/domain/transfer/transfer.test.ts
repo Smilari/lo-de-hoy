@@ -107,7 +107,10 @@ describe('readImport: Lo de Hoy goals and reviews', () => {
           },
           { id: 'o-mudarme', t: 'Mudarme solo', creada: 'x', cuando: '2027', estado: 'logrado' },
         ],
-        repaso: { '2026-12-06': { tareas: true, mail: false }, '2026-11-29': { tareas: false } },
+        repaso: {
+          '2026-12-06': { tareas: true, mail: false, finanzas: true },
+          '2026-11-29': { tareas: false },
+        },
       },
       toDay,
     );
@@ -122,8 +125,14 @@ describe('readImport: Lo de Hoy goals and reviews', () => {
     });
     expect(preview?.goals[1]).toMatchObject({ targetYear: 2027, achievedAt: 'x' });
     expect(preview?.reviews).toEqual([
-      { id: '2026-11-30', doneAt: '2026-12-06T12:00:00.000Z', doneOn: '2026-12-06' },
+      {
+        id: '2026-11-30',
+        doneAt: '2026-12-06T12:00:00.000Z',
+        doneOn: '2026-12-06',
+        ticked: ['guided', 'finanzas'],
+      },
     ]);
+    expect(preview?.routine.map((s) => s.id)).toEqual(['mail', 'limpieza', 'finanzas']);
   });
 });
 
@@ -139,8 +148,10 @@ describe('readImport: backup', () => {
       id: '2026-12-07' as LocalDate,
       doneAt: 'x',
       doneOn: '2026-12-13' as LocalDate,
+      ticked: ['mail'],
     };
-    const content = { tasks: [task], goals: [goal], reviews: [review] };
+    const routine = [{ id: 'mail', title: 'Empty the inbox', order: 1 }];
+    const content = { tasks: [task], goals: [goal], reviews: [review], routine };
     const file = JSON.parse(
       JSON.stringify(createBackup(content, '2026-12-13T10:00:00Z')),
     ) as unknown;

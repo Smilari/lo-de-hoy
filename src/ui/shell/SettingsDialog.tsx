@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { Weekday } from '../../domain/review';
 import type { Locale, Translator } from '../../i18n';
+import { RoutineEditor, type RoutineEditorProps } from '../review/RoutineEditor';
 import { DataSection, type DataSectionProps } from './DataSection';
 
 /** Monday first. */
@@ -26,6 +27,7 @@ export interface SettingsDialogProps {
   readonly sound: boolean;
   readonly onSound: (on: boolean) => void;
   readonly reviewDay: Weekday;
+  readonly routine: RoutineEditorProps;
   readonly onReviewDay: (day: Weekday) => void;
   readonly data: Omit<DataSectionProps, 'i18n'>;
   readonly onShortcuts: () => void;
@@ -42,6 +44,7 @@ export function SettingsDialog({
   onSound,
   reviewDay,
   onReviewDay,
+  routine,
   data,
   onShortcuts,
   onClose,
@@ -117,6 +120,7 @@ export function SettingsDialog({
             ))}
           </select>
         </label>
+        <RoutineEditor {...routine} />
         <DataSection i18n={i18n} {...data} />
         <div class="sheet__actions">
           <button type="button" class="button button--ghost" onClick={onShortcuts}>

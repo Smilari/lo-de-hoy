@@ -34,9 +34,17 @@ import {
 import type { Dictation, FirstStepProvider, Sound } from '../platform/ports';
 import type { KeyValueStore, Repository } from '../storage/ports';
 import type { Goal } from '../domain/goal';
-import { isReviewDue, weekOf, type Review, type Weekday } from '../domain/review';
+import {
+  GUIDED_STEP,
+  isReviewDue,
+  stepsLeft,
+  weekOf,
+  type Review,
+  type Weekday,
+} from '../domain/review';
+import type { RoutineStep } from '../domain/routine';
 import { activeGoals } from '../state/goals';
-import { reviewedWeeks } from '../state/reviews';
+import { routineList } from '../state/routine';
 import { openStepsByGoal, tidyItems, weekSummary } from '../state/review-steps';
 import { ReviewSheet } from './review/ReviewSheet';
 import { FocusSheet } from './focus/FocusSheet';
@@ -49,7 +57,7 @@ import { ShortcutsSheet } from './shell/ShortcutsSheet';
 import { Home } from './Home';
 import { useHashRoute } from './hooks/useHashRoute';
 import type { Zone } from './hooks/useDragBoard';
-import { goalSpec, reviewSpec, taskSpec } from './hooks/stores';
+import { goalSpec, reviewSpec, routineSpec, taskSpec } from './hooks/stores';
 import { useSyncedStore } from './hooks/useSyncedStore';
 import { useToday } from './hooks/useToday';
 import { SettingsDialog, type ThemeSetting } from './shell/SettingsDialog';
@@ -68,6 +76,7 @@ export interface Repositories {
   readonly tasks: Repository<Task>;
   readonly goals: Repository<Goal>;
   readonly reviews: Repository<Review>;
+  readonly routine: Repository<RoutineStep>;
 }
 
 export type StorageKind = 'artifact' | 'browser' | 'device' | 'memory';
@@ -117,6 +126,8 @@ export function App({
   const { state, ready, dispatch } = useSyncedStore(repos?.tasks ?? null, taskSpec);
   const goals = useSyncedStore(repos?.goals ?? null, goalSpec);
   const reviews = useSyncedStore(repos?.reviews ?? null, reviewSpec);
+  const routineStore = useSyncedStore(repos?.routine ?? null, routineSpec);
+  const routine = useMemo(() => routineList(routineStore.state), [routineStore.state]);
   const view = useMemo(() => toLists(state, today), [state, today]);
   const [route, go] = useHashRoute();
   useEffect(() => {
@@ -124,10 +135,22 @@ export function App({
   }, [sound, settings.sound]);
   const [showReview, setShowReview] = useState(false);
   const [reviewDismissed, setReviewDismissed] = useState(false);
+  const thisWeek = reviews.state.reviews.get(weekOf(today));
+  const routineIds = routine.map((step) => step.id);
   const reviewDue =
     reviews.ready &&
+    routineStore.ready &&
     !reviewDismissed &&
-    isReviewDue(today, settings.reviewDay, reviewedWeeks(reviews.state));
+    isReviewDue(today, settings.reviewDay, thisWeek, routineIds);
+  const tickReview = (step: string, on: boolean) =>
+    reviews.dispatch({
+      type: 'tick',
+      week: weekOf(today),
+      step,
+      on,
+      at: now().toISOString(),
+      day: today,
+    });
   const active = useMemo(() => activeGoals(goals.state), [goals.state]);
   const goalColors = useMemo(() => new Map(active.map((g) => [g.id as string, g.color])), [active]);
   const [editing, setEditing] = useState<TaskId | null>(null);
@@ -201,6 +224,7 @@ export function App({
       const tasksAdded = dispatch({ type: 'import', tasks: preview.tasks });
       const goalsAdded = goals.dispatch({ type: 'import', goals: preview.goals });
       reviews.dispatch({ type: 'import', reviews: preview.reviews });
+      routineStore.dispatch({ type: 'import', steps: preview.routine });
       setShowSettings(false);
       const counts = data.countNew(preview);
       const text = [
@@ -222,6 +246,7 @@ export function App({
             tasks: [...state.tasks.values()],
             goals: [...goals.state.goals.values()],
             reviews: [...reviews.state.reviews.values()],
+            routine,
           },
           now().toISOString(),
         ),
@@ -571,7 +596,14 @@ export function App({
             go('goals');
           }}
           goalColors={goalColors}
-          reviewDue={reviewDue}
+          review={
+            reviewDue
+              ? {
+                  started: thisWeek !== undefined,
+                  stepsLeft: stepsLeft(thisWeek, routineIds).length,
+                }
+              : null
+          }
           onStartReview={() => {
             setShowReview(true);
           }}
@@ -635,6 +667,12 @@ export function App({
           tidy={tidyItems(view, today)}
           goals={active}
           plannedSteps={openStepsByGoal(view)}
+          routine={routine}
+          ticked={new Set(thisWeek?.ticked ?? [])}
+          onTick={(step, on) => {
+            if (on) sound.play('check');
+            tickReview(step.id, on);
+          }}
           onPark={(task) => {
             dispatch({ type: 'update', id: task.id, changes: { someday: true, due: null } });
           }}
@@ -648,13 +686,11 @@ export function App({
             addGoalStep(goal, title);
           }}
           onFinish={() => {
-            reviews.dispatch({
-              type: 'complete',
-              review: { id: weekOf(today), doneAt: now().toISOString(), doneOn: today },
-            });
+            tickReview(GUIDED_STEP, true);
             setShowReview(false);
             sound.play('milestone');
-            say(i18n.t('review.toast.done'));
+            const left = stepsLeft(thisWeek, routineIds).filter((id) => id !== GUIDED_STEP);
+            say(i18n.t(left.length ? 'review.toast.forNow' : 'review.toast.done'));
           }}
           onClose={() => {
             setShowReview(false);
@@ -675,6 +711,22 @@ export function App({
           sound={settings.sound}
           onSound={(on) => {
             changeSettings({ ...settings, sound: on });
+          }}
+          routine={{
+            i18n,
+            steps: routine,
+            onAdd: (title) => {
+              routineStore.dispatch({ type: 'add', id: newId(), title });
+            },
+            onRename: (id, title) => {
+              routineStore.dispatch({ type: 'rename', id, title });
+            },
+            onRemove: (id) => {
+              routineStore.dispatch({ type: 'remove', id });
+            },
+            onMove: (id, direction) => {
+              routineStore.dispatch({ type: 'move', id, direction });
+            },
           }}
           reviewDay={settings.reviewDay}
           onReviewDay={(reviewDay) => {

@@ -39,7 +39,8 @@ export interface HomeProps {
   readonly focus: { readonly taskId: TaskId; readonly label: string } | null;
   readonly onSettings: () => void;
   readonly onGoals: () => void;
-  readonly reviewDue: boolean;
+  /** This week's review while it is due: whether it has started and how much is left. */
+  readonly review: { readonly started: boolean; readonly stepsLeft: number } | null;
   readonly onStartReview: () => void;
   readonly onDismissReview: () => void;
   /** Colour of each active goal, to mark its tasks. */
@@ -182,17 +183,21 @@ export function Home(props: HomeProps) {
             />
           </div>
 
-          {props.reviewDue && (
+          {props.review && (
             <aside class="review-card" aria-labelledby="review-card-title">
               <h2 id="review-card-title">{i18n.t('review.title')}</h2>
-              <p>{i18n.t('review.cardText')}</p>
+              <p>
+                {props.review.started
+                  ? i18n.plural('review.stepsLeft', props.review.stepsLeft)
+                  : i18n.t('review.cardText')}
+              </p>
               <div class="suggestion__actions">
                 <button
                   type="button"
                   class="button button--primary button--small"
                   onClick={props.onStartReview}
                 >
-                  {i18n.t('review.start')}
+                  {i18n.t(props.review.started ? 'review.continue' : 'review.start')}
                 </button>
                 <button
                   type="button"

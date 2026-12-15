@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Goal } from '../../domain/goal';
+import type { RoutineStep } from '../../domain/routine';
 import type { Task, TaskId } from '../../domain/task';
 import type { Translator } from '../../i18n';
 import type { TidyItem, WeekSummary } from '../../state/review-steps';
@@ -11,6 +12,10 @@ export interface ReviewSheetProps {
   readonly tidy: readonly TidyItem[];
   readonly goals: readonly Goal[];
   readonly plannedSteps: ReadonlyMap<string, number>;
+  /** The person's own steps, ticked as they go; the sheet opens with them. */
+  readonly routine: readonly RoutineStep[];
+  readonly ticked: ReadonlySet<string>;
+  readonly onTick: (step: RoutineStep, on: boolean) => void;
   readonly onPark: (task: Task) => void;
   readonly onDrop: (task: Task) => void;
   readonly onSetMilestone: (goal: Goal, title: string) => void;
@@ -19,8 +24,42 @@ export interface ReviewSheetProps {
   readonly onClose: () => void;
 }
 
-const STEPS = 3;
 const SHOWN_DONE = 6;
+
+type Page = 'routine' | 'week' | 'tidy' | 'goals';
+const TITLES = {
+  routine: 'review.routine.title',
+  week: 'review.week.title',
+  tidy: 'review.tidy.title',
+  goals: 'review.goals.title',
+} as const;
+
+function RoutineStepPage({ i18n, routine, ticked, onTick }: ReviewSheetProps) {
+  return (
+    <div class="review-step">
+      <p class="review-muted">{i18n.t('review.routine.intro')}</p>
+      <ul class="routine-checks">
+        {routine.map((step) => (
+          <li key={step.id}>
+            <label class={`routine-check${ticked.has(step.id) ? ' is-done' : ''}`}>
+              <input
+                type="checkbox"
+                checked={ticked.has(step.id)}
+                onChange={(e) => {
+                  onTick(step, e.currentTarget.checked);
+                }}
+              />
+              <span class="check__mark" aria-hidden="true">
+                {ticked.has(step.id) && <CheckIcon />}
+              </span>
+              <span>{step.title}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 function WeekStep({ i18n, summary }: { i18n: Translator; summary: WeekSummary }) {
   const count = summary.done.length;
@@ -207,15 +246,22 @@ function GoalStep({
   );
 }
 
-/** The weekly review: look back, tidy up, one step per goal. Leaving midway changes nothing else. */
+/**
+ * The weekly review: the person's own routine, then look back, tidy up and one step per
+ * goal. Routine ticks are kept as they happen; finishing ticks the guided part.
+ */
 export function ReviewSheet(props: ReviewSheetProps) {
   const { i18n } = props;
   const dialog = useRef<HTMLDialogElement>(null);
+  const pages: readonly Page[] = props.routine.length
+    ? ['routine', 'week', 'tidy', 'goals']
+    : ['week', 'tidy', 'goals'];
   const [step, setStep] = useState(1);
+  const page = pages[step - 1] ?? 'week';
+  const total = pages.length;
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  const titles = ['review.week.title', 'review.tidy.title', 'review.goals.title'] as const;
 
   return (
     <dialog
@@ -226,18 +272,19 @@ export function ReviewSheet(props: ReviewSheetProps) {
     >
       <div class="sheet__body">
         <div class="review-progress" aria-hidden="true">
-          {[1, 2, 3].map((n) => (
-            <span key={n} class={n <= step ? 'is-on' : ''} />
+          {pages.map((name, i) => (
+            <span key={name} class={i < step ? 'is-on' : ''} />
           ))}
         </div>
-        <p class="review-muted">{i18n.t('review.stepOf', { step, total: STEPS })}</p>
+        <p class="review-muted">{i18n.t('review.stepOf', { step, total })}</p>
         <h2 id="review-title" class="sheet__title">
-          {i18n.t(titles[step - 1] ?? 'review.title')}
+          {i18n.t(TITLES[page])}
         </h2>
 
-        {step === 1 && <WeekStep i18n={i18n} summary={props.summary} />}
-        {step === 2 && <TidyStep {...props} />}
-        {step === 3 && (
+        {page === 'routine' && <RoutineStepPage {...props} />}
+        {page === 'week' && <WeekStep i18n={i18n} summary={props.summary} />}
+        {page === 'tidy' && <TidyStep {...props} />}
+        {page === 'goals' && (
           <div class="review-step">
             <p class="review-muted">{i18n.t('review.goals.intro')}</p>
             {props.goals.length === 0 ? (
@@ -284,7 +331,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
             </button>
           )}
           <span class="spacer" />
-          {step < STEPS ? (
+          {step < total ? (
             <button
               type="button"
               class="button button--primary"

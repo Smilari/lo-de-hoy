@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Goal } from '../domain/goal';
 import type { Review } from '../domain/review';
+import type { RoutineStep } from '../domain/routine';
 import type { Task } from '../domain/task';
 import type { Dictation, DictationEvents, FirstStepProvider, Sound } from '../platform/ports';
 import { createMemoryRepository } from '../storage/memory';
@@ -56,6 +57,7 @@ function setup(
         tasks: repo,
         goals: createMemoryRepository<Goal>(),
         reviews: createMemoryRepository<Review>(),
+        routine: createMemoryRepository<RoutineStep>(),
       }}
       storage="browser"
       saveFile={null}
@@ -478,6 +480,41 @@ describe('App', () => {
     expect(screen.getByText('Review done. Enjoy the week.')).toBeTruthy();
     expect(screen.queryByRole('complementary', { name: 'Weekly review' })).toBeNull();
     expect(screen.queryAllByText('pay a late bill')).toHaveLength(0);
+  });
+
+  it('keeps a weekly routine from Settings and ticks it in the review', async () => {
+    setup({ locale: 'en', theme: 'system', reviewDay: 3, sound: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    const addStep = (title: string) => {
+      const input = screen.getByPlaceholderText('Add a step');
+      fireEvent.input(input, { target: { value: title } });
+      fireEvent.submit(closest(input, 'form'));
+    };
+    addStep('Empty the inbox');
+    addStep('Check finances');
+    fireEvent.click(screen.getByRole('button', { name: 'Move up: Check finances' }));
+    expect(
+      screen.getAllByRole<HTMLInputElement>('textbox', { name: /^Step/ }).map((el) => el.value),
+    ).toEqual(['Check finances', 'Empty the inbox']);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    const card = () => screen.getByRole('complementary', { name: 'Weekly review' });
+    fireEvent.click(within(card()).getByRole('button', { name: 'Start' }));
+    expect(screen.getByRole('heading', { name: 'Your routine' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Empty the inbox' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    await waitFor(() => {
+      expect(within(card()).getByText('2 steps left this week.')).toBeTruthy();
+    });
+    fireEvent.click(within(card()).getByRole('button', { name: 'Continue' }));
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Empty the inbox' }).checked,
+    ).toBe(true);
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(screen.getByText(/Done for now/)).toBeTruthy();
+    expect(within(card()).getByText('1 step left this week.')).toBeTruthy();
   });
 
   it('switches language and theme from Settings', () => {
