@@ -44,6 +44,8 @@ import { clockLabel, dayLabel } from './format';
 import { useTick } from './hooks/useTick';
 import { suggestForToday } from '../state/suggest';
 import { GoalsArea } from './goals/GoalsArea';
+import { neighbourOf, ROW_SHORTCUTS, shortcutFor, stepFrom, type Shortcut } from './shortcuts';
+import { ShortcutsSheet } from './shell/ShortcutsSheet';
 import { Home } from './Home';
 import { useHashRoute } from './hooks/useHashRoute';
 import type { Zone } from './hooks/useDragBoard';
@@ -130,6 +132,13 @@ export function App({
   const goalColors = useMemo(() => new Map(active.map((g) => [g.id as string, g.color])), [active]);
   const [editing, setEditing] = useState<TaskId | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [wantsNewGoal, setWantsNewGoal] = useState(false);
+  const newGoalOpened = useCallback(() => {
+    setWantsNewGoal(false);
+  }, []);
+  /** The latest change that can be undone, for Z as well as the toast. */
+  const lastUndoRef = useRef<(() => void) | null>(null);
   const [toast, setToast] = useState<(ToastMessage & { undo?: () => void }) | null>(null);
   const captureRef = useRef<HTMLInputElement>(null);
   const [focus, setFocusState] = useState<FocusSession | null>(() =>
@@ -153,6 +162,7 @@ export function App({
   /** Shows a message; with `undo`, offers to take the last change back. */
   const say = useCallback(
     (text: string, undo?: () => void) => {
+      lastUndoRef.current = undo ?? null;
       setToast({
         id: Date.now(),
         text,
@@ -247,28 +257,6 @@ export function App({
     setSettings(next);
     onSettingsChange(next);
   };
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const typing = target?.closest('input, textarea, select, [contenteditable]');
-      if (
-        event.key === 'n' &&
-        !typing &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !document.querySelector('dialog[open]')
-      ) {
-        event.preventDefault();
-        captureRef.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-    };
-  }, []);
 
   const add = (parsed: ParsedCapture) => {
     const room = canPlanToday(state, today);
@@ -383,6 +371,120 @@ export function App({
     if (list && index >= 0) reorder(list, task.id, index + direction);
   };
 
+  /** Open task rows in screen order, as navigated with J and K. */
+  const rowIds = () =>
+    [...document.querySelectorAll<HTMLElement>('.task-row[data-id]:not(.task-row--done)')]
+      .filter((row) => !row.closest('details:not([open])'))
+      .map((row) => row.dataset.id ?? '');
+  const focusRow = (id: string | null) => {
+    if (id === null) return;
+    // After the change has rendered, so the row is where it now belongs.
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>(`.task-row[data-id="${CSS.escape(id)}"] .task-row__body`)
+        ?.focus();
+    });
+  };
+
+  const toggleToday = (task: Task) => {
+    if (bucketOf(task, today) !== 'today') {
+      plan(task);
+      return;
+    }
+    const postponed = task.due !== null && task.due <= today;
+    dispatch({ type: 'unplan', id: task.id, today });
+    notify(postponed ? 'toast.postponed' : 'toast.unplanned', true);
+  };
+
+  const toggleLater = (task: Task) => {
+    const to = bucketOf(task, today) === 'later' ? 'week' : 'later';
+    const order = edgeOrder(view[to], 'top');
+    if (dispatch({ type: 'move', id: task.id, to, order, today }))
+      notify(to === 'later' ? 'toast.parked' : 'toast.toWeek', true);
+  };
+
+  const remove = (task: Task) => {
+    dispatch({ type: 'remove', id: task.id });
+    notify('toast.deleted', true);
+  };
+
+  const runShortcut = (shortcut: Shortcut, rowId: string | null) => {
+    const task = rowId ? state.tasks.get(rowId as TaskId) : undefined;
+    const open = task && isOpen(task) ? task : undefined;
+    if (ROW_SHORTCUTS.has(shortcut) && !open) return false;
+    const leaving = rowId ? neighbourOf(rowIds(), rowId) : null;
+    switch (shortcut) {
+      case 'capture':
+        if (route !== 'home') return false;
+        captureRef.current?.focus();
+        return true;
+      case 'next':
+      case 'previous': {
+        const id = stepFrom(rowIds(), rowId, shortcut === 'next' ? 1 : -1);
+        focusRow(id);
+        return id !== null;
+      }
+      case 'complete':
+        if (open) toggle(open);
+        focusRow(leaving);
+        return true;
+      case 'toggleToday':
+        if (open) toggleToday(open);
+        focusRow(rowId);
+        return true;
+      case 'toggleLater':
+        if (open) toggleLater(open);
+        focusRow(rowId);
+        return true;
+      case 'moveUp':
+      case 'moveDown':
+        if (open) move(open, shortcut === 'moveUp' ? -1 : 1);
+        focusRow(rowId);
+        return true;
+      case 'delete':
+        if (open) remove(open);
+        focusRow(leaving);
+        return true;
+      case 'focus': {
+        const target = open && bucketOf(open, today) === 'today' ? open : view.today[0];
+        if (target) openFocus(target);
+        return target !== undefined;
+      }
+      case 'undo':
+        if (!lastUndoRef.current) return false;
+        lastUndoRef.current();
+        lastUndoRef.current = null;
+        setToast(null);
+        return true;
+      case 'review':
+        setShowReview(true);
+        return true;
+      case 'newGoal':
+        go('goals');
+        setWantsNewGoal(true);
+        return true;
+      case 'help':
+        setShowShortcuts(true);
+        return true;
+    }
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable]')) return;
+      if (document.querySelector('dialog[open]')) return;
+      const shortcut = shortcutFor(event);
+      if (!shortcut) return;
+      const rowId =
+        target?.closest<HTMLElement>('.task-row[data-id]:not(.task-row--done)')?.dataset.id ?? null;
+      if (runShortcut(shortcut, rowId)) event.preventDefault();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  });
+
   return (
     <>
       {route === 'goals' ? (
@@ -392,6 +494,8 @@ export function App({
           now={now}
           newId={newId}
           goals={goals.state}
+          openNew={wantsNewGoal}
+          onNewOpened={newGoalOpened}
           dispatchGoal={(action) => {
             const changed = goals.dispatch(action);
             if (changed && (action.type === 'reachMilestone' || action.type === 'achieve'))
@@ -485,16 +589,11 @@ export function App({
             setEditing(null);
           }}
           onDelete={() => {
-            dispatch({ type: 'remove', id: editingTask.id });
+            remove(editingTask);
             setEditing(null);
-            notify('toast.deleted', true);
           }}
           onTogglePlan={() => {
-            if (isToday) {
-              const postponed = editingTask.due !== null && editingTask.due <= today;
-              dispatch({ type: 'unplan', id: editingTask.id, today });
-              notify(postponed ? 'toast.postponed' : 'toast.unplanned', true);
-            } else plan(editingTask);
+            toggleToday(editingTask);
             setEditing(null);
           }}
           onMove={(direction) => {
@@ -576,8 +675,20 @@ export function App({
             changeSettings({ ...settings, reviewDay });
           }}
           data={data}
+          onShortcuts={() => {
+            setShowSettings(false);
+            setShowShortcuts(true);
+          }}
           onClose={() => {
             setShowSettings(false);
+          }}
+        />
+      )}
+      {showShortcuts && (
+        <ShortcutsSheet
+          i18n={i18n}
+          onClose={() => {
+            setShowShortcuts(false);
           }}
         />
       )}

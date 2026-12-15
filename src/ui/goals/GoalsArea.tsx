@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { LocalDate } from '../../domain/date';
 import { createGoal, freeColor, type Goal, type GoalId } from '../../domain/goal';
 import { createTask, type Task, type TaskId } from '../../domain/task';
@@ -15,6 +15,9 @@ export interface GoalsAreaProps {
   readonly now: () => Date;
   readonly newId: () => string;
   readonly goals: GoalState;
+  /** A new goal was asked for from elsewhere (the O shortcut); `onNewOpened` clears it. */
+  readonly openNew: boolean;
+  readonly onNewOpened: () => void;
   readonly dispatchGoal: (action: GoalAction) => boolean;
   readonly lists: Lists;
   readonly dispatchTask: (action: TaskAction) => boolean;
@@ -32,6 +35,13 @@ export function GoalsArea(props: GoalsAreaProps) {
   const [editing, setEditing] = useState<GoalId | 'new' | null>(null);
   const all = [...goals.goals.values()];
   const editingGoal = editing && editing !== 'new' ? goals.goals.get(editing) : undefined;
+  const canAdd = canAddGoal(all);
+  const { openNew, onNewOpened } = props;
+  useEffect(() => {
+    if (!openNew) return;
+    if (canAdd) setEditing('new');
+    onNewOpened();
+  }, [openNew, canAdd, onNewOpened]);
 
   const steps = useMemo(() => {
     const byGoal = new Map<string, Task[]>();
@@ -52,7 +62,7 @@ export function GoalsArea(props: GoalsAreaProps) {
         active={activeGoals(goals)}
         achieved={achievedGoals(goals)}
         steps={steps}
-        canAdd={canAddGoal(all)}
+        canAdd={canAdd}
         onBack={props.onBack}
         onReview={props.onReview}
         onNew={() => {

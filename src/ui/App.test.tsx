@@ -364,6 +364,41 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Open the bank app' })).toBeTruthy();
   });
 
+  it('works a task from the keyboard and lists the shortcuts', async () => {
+    const { repo } = setup();
+    capture('first');
+    capture('second');
+    const row = (title: string) =>
+      closest(screen.getByRole('button', { name: `Edit: ${title}` }), '.task-row');
+
+    fireEvent.keyDown(document.body, { key: 'j' });
+    await waitFor(() => {
+      expect(document.activeElement?.closest('.task-row')).toBe(row('second'));
+    });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'h' });
+    expect(screen.getByText('Moved to Today.')).toBeTruthy();
+    fireEvent.keyDown(row('second'), { key: 'x' });
+    await waitFor(async () => {
+      expect((await repo.list()).find((t) => t.title === 'second')?.completedAt).not.toBeNull();
+    });
+    fireEvent.keyDown(document.body, { key: 'z' });
+    await waitFor(async () => {
+      expect((await repo.list()).find((t) => t.title === 'second')?.completedAt).toBeNull();
+    });
+    fireEvent.keyDown(row('first'), { key: 'Delete' });
+    expect(screen.getByText('Task deleted.')).toBeTruthy();
+
+    fireEvent.keyDown(document.body, { key: '?' });
+    expect(screen.getByRole('heading', { name: 'Shortcuts and gestures' })).toBeTruthy();
+  });
+
+  it('opens a new goal with O', () => {
+    setup();
+    fireEvent.keyDown(document.body, { key: 'o' });
+    expect(screen.getByRole('heading', { name: 'Goals' })).toBeTruthy();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
   it('creates a goal, adds a step and reaches its milestone', () => {
     setup();
     fireEvent.click(screen.getByRole('button', { name: 'Goals' }));

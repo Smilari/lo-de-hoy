@@ -28,6 +28,7 @@ export interface SettingsDialogProps {
   readonly reviewDay: Weekday;
   readonly onReviewDay: (day: Weekday) => void;
   readonly data: Omit<DataSectionProps, 'i18n'>;
+  readonly onShortcuts: () => void;
   readonly onClose: () => void;
 }
 
@@ -42,6 +43,7 @@ export function SettingsDialog({
   reviewDay,
   onReviewDay,
   data,
+  onShortcuts,
   onClose,
 }: SettingsDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -117,6 +119,9 @@ export function SettingsDialog({
         </label>
         <DataSection i18n={i18n} {...data} />
         <div class="sheet__actions">
+          <button type="button" class="button button--ghost" onClick={onShortcuts}>
+            {i18n.t('shortcuts.open')}
+          </button>
           <span class="spacer" />
           <button
             type="button"
