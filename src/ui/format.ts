@@ -19,6 +19,22 @@ export function dayLabel(day: LocalDate, today: LocalDate, i18n: Translator): st
   });
 }
 
+/** A heading for a day gone by: "Today", "Yesterday", "Monday", "Dec 2". */
+export function pastDayLabel(day: LocalDate, today: LocalDate, i18n: Translator): string {
+  const diff = daysBetween(today, day);
+  if (diff === 0) return i18n.t('dates.today');
+  if (diff === -1) return i18n.t('dates.yesterday');
+  const date = parseLocalDate(day);
+  if (diff < -1 && diff > -WEEK_WINDOW_DAYS) return i18n.date(date, { weekday: 'long' });
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  return i18n.date(date, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+}
+
 /** Formats "HH:MM" in the locale's style (5:00 PM, 17:00). */
 export function timeLabel(time: string, i18n: Translator): string {
   const [h, m] = time.split(':').map(Number);

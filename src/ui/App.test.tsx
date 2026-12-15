@@ -374,6 +374,21 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Open the bank app' })).toBeTruthy();
   });
 
+  it('keeps completed tasks in a Done list where they can be reopened', async () => {
+    const { repo } = setup();
+    capture('water the plants');
+    fireEvent.click(screen.getByRole('button', { name: 'Complete: water the plants' }));
+    const done = closest(screen.getByText('Done'), 'details');
+    expect(within(done).getByRole('heading', { name: 'Today' })).toBeTruthy();
+    fireEvent.click(
+      within(done).getByRole('button', { name: 'Mark as not done: water the plants' }),
+    );
+    await waitFor(async () => {
+      expect((await repo.list())[0]?.completedAt).toBeNull();
+    });
+    expect(screen.queryByText('Done')).toBeNull();
+  });
+
   it('works a task from the keyboard and lists the shortcuts', async () => {
     const { repo } = setup();
     capture('first');

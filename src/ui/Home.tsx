@@ -3,7 +3,8 @@ import type { ParsedCapture } from '../domain/capture/parse';
 import type { LocalDate } from '../domain/date';
 import { TODAY_LIMIT, type Task, type TaskId } from '../domain/task';
 import type { Translator } from '../i18n';
-import type { Lists } from '../state/tasks';
+import type { DoneDay, Lists } from '../state/tasks';
+import { pastDayLabel } from './format';
 import { ChevronIcon, FlagIcon, SettingsIcon } from './icons';
 import { CaptureBar } from './tasks/CaptureBar';
 import { SuggestionCard } from './tasks/SuggestionCard';
@@ -20,6 +21,8 @@ export interface HomeProps {
   readonly i18n: Translator;
   readonly today: LocalDate;
   readonly lists: Lists;
+  /** Recently completed tasks by day, for the Done list at the end. */
+  readonly done: readonly DoneDay[];
   readonly canPlanToday: boolean;
   readonly notice: string | null;
   readonly captureRef: { current: HTMLInputElement | null };
@@ -272,6 +275,34 @@ export function Home(props: HomeProps) {
               {lists.later.length === 0 && <p class="empty">{i18n.t('tasks.emptyLater')}</p>}
             </details>
           }
+
+          {props.done.length > 0 && (
+            <details class="card later done-list">
+              <summary>
+                <span>
+                  {i18n.t('tasks.bucket.done')}{' '}
+                  <span class="later__count">
+                    · {props.done.reduce((n, d) => n + d.tasks.length, 0)}
+                  </span>
+                </span>
+                <ChevronIcon />
+              </summary>
+              {props.done.map(({ day, tasks }) => (
+                <section
+                  key={day}
+                  class="done-list__day"
+                  aria-label={pastDayLabel(day, today, i18n)}
+                >
+                  <h3 class="done-list__heading">{pastDayLabel(day, today, i18n)}</h3>
+                  <ul class="task-list">
+                    {tasks.map((task) => (
+                      <TaskRow key={task.id} task={task} done {...rowProps} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </details>
+          )}
         </div>
       </div>
     </div>

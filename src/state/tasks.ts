@@ -194,6 +194,30 @@ export function lists(state: TaskState, today: LocalDate): Lists {
   };
 }
 
+export interface DoneDay {
+  readonly day: LocalDate;
+  readonly tasks: readonly Task[];
+}
+
+/** How many completed tasks the Done list shows; older ones stay stored. */
+export const DONE_SHOWN = 80;
+
+/** The latest completed tasks, newest first, grouped by the day they were done. */
+export function doneHistory(state: TaskState, limit = DONE_SHOWN): DoneDay[] {
+  const done = [...state.tasks.values()]
+    .filter((t) => t.completedAt !== null && t.completedOn !== null)
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+    .slice(0, limit);
+  const days: { day: LocalDate; tasks: Task[] }[] = [];
+  for (const task of done) {
+    const day = task.completedOn as LocalDate;
+    const last = days.at(-1);
+    if (last?.day === day) last.tasks.push(task);
+    else days.push({ day, tasks: [task] });
+  }
+  return days;
+}
+
 /** Order value that puts a task at the top or bottom of a list. */
 export function edgeOrder(list: readonly Task[], edge: 'top' | 'bottom'): number {
   return edge === 'top'

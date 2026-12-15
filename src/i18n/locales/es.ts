@@ -9,7 +9,13 @@ export const es: Messages = {
     label: 'Idioma',
   },
   tasks: {
-    bucket: { overdue: 'Atrasadas', today: 'Hoy', week: 'Esta semana', later: 'Después' },
+    bucket: {
+      overdue: 'Atrasadas',
+      today: 'Hoy',
+      week: 'Esta semana',
+      later: 'Después',
+      done: 'Hechas',
+    },
     count: { one: '{count} tarea', other: '{count} tareas' },
     todayFull: 'Hoy ya tiene {limit} tareas.',
     doneOfTotal: '{done} de {total} hechas',

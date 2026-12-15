@@ -4,6 +4,7 @@ import { createTask, TODAY_LIMIT, type Task, type TaskId } from '../domain/task'
 import {
   canPlanToday,
   diff,
+  doneHistory,
   edgeOrder,
   emptyState,
   lists,
@@ -194,5 +195,31 @@ describe('diff and progress', () => {
       nextId: id('n'),
     });
     expect(progressEvents(done)).toEqual([{ kind: 'task-completed', day: today, forGoal: false }]);
+  });
+});
+
+describe('doneHistory', () => {
+  it('lists completed tasks newest first, by day, up to a limit', () => {
+    const complete = (taskId: string, at: string) =>
+      ({
+        type: 'complete',
+        id: id(taskId),
+        at,
+        day: at.slice(0, 10) as LocalDate,
+        nextId: id(`next-${taskId}`),
+      }) as const;
+    const state = run(
+      seeded,
+      { type: 'add', task: make('ccc') },
+      complete('a', '2026-12-12T09:00:00Z'),
+      complete('b', '2026-12-13T08:00:00Z'),
+      complete('ccc', '2026-12-13T18:00:00Z'),
+    );
+    expect(doneHistory(state).map((d) => [d.day, d.tasks.map((t) => t.id)])).toEqual([
+      ['2026-12-13', ['ccc', 'b']],
+      ['2026-12-12', ['a']],
+    ]);
+    expect(doneHistory(state, 1)).toHaveLength(1);
+    expect(doneHistory(seeded)).toEqual([]);
   });
 });

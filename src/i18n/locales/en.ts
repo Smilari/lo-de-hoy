@@ -12,7 +12,13 @@ export const en = {
     label: 'Language',
   },
   tasks: {
-    bucket: { overdue: 'Overdue', today: 'Today', week: 'This week', later: 'Later' },
+    bucket: {
+      overdue: 'Overdue',
+      today: 'Today',
+      week: 'This week',
+      later: 'Later',
+      done: 'Done',
+    },
     count: { one: '{count} task', other: '{count} tasks' },
     todayFull: 'Today already has {limit} tasks.',
     doneOfTotal: '{done} of {total} done',

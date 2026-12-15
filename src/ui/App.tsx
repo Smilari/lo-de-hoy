@@ -25,6 +25,7 @@ import {
 import { createTranslator, type Locale, type MessageKey, type Params } from '../i18n';
 import {
   canPlanToday,
+  doneHistory,
   edgeOrder,
   lists as toLists,
   moveOrder,
@@ -138,6 +139,7 @@ export function App({
   const routineStore = useSyncedStore(repos?.routine ?? null, routineSpec);
   const routine = useMemo(() => routineList(routineStore.state), [routineStore.state]);
   const view = useMemo(() => toLists(state, today), [state, today]);
+  const done = useMemo(() => doneHistory(state), [state]);
   const [route, go] = useHashRoute();
   useEffect(() => {
     sound.setEnabled(settings.sound);
@@ -607,6 +609,7 @@ export function App({
           }}
           goalColors={goalColors}
           sky={sky}
+          done={done}
           goals={active}
           goalSteps={openStepsByGoal(view)}
           review={
