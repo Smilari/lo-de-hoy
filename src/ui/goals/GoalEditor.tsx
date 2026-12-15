@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Goal, GoalFields } from '../../domain/goal';
 import type { Translator } from '../../i18n';
+import type { MilestoneProvider } from '../../platform/ports';
+import { MilestoneIdeas } from '../ideas/Ideas';
 
 export interface GoalEditorProps {
   /** Null for a new goal. */
   readonly goal: Goal | null;
   readonly i18n: Translator;
   readonly currentYear: number;
+  /** Claude, where it is available; without it there is no suggest button. */
+  readonly milestones: MilestoneProvider | null;
   readonly onSave: (fields: Omit<GoalFields, 'color'>) => void;
   readonly onDelete: () => void;
   readonly onAchieve: () => void;
@@ -18,6 +22,7 @@ export function GoalEditor({
   goal,
   i18n,
   currentYear,
+  milestones,
   onSave,
   onDelete,
   onAchieve,
@@ -97,6 +102,19 @@ export function GoalEditor({
             }}
           />
         </label>
+        {milestones && (
+          <MilestoneIdeas
+            i18n={i18n}
+            provider={milestones}
+            request={{
+              title,
+              targetYear: year,
+              why,
+              reached: goal?.milestones.map((m) => m.title) ?? [],
+            }}
+            onPick={setMilestone}
+          />
+        )}
         <label class="field">
           <span>{i18n.t('goals.editor.why')}</span>
           <input

@@ -17,7 +17,8 @@ import {
   type ArtifactDictation,
 } from '../platform/dictation';
 import { createClaudeFirstSteps, type ArtifactSample } from '../platform/first-steps';
-import type { Dictation, FirstStepProvider } from '../platform/ports';
+import { createClaudeMilestones } from '../platform/milestones';
+import type { Dictation, FirstStepProvider, MilestoneProvider } from '../platform/ports';
 import { createSound } from '../platform/sound';
 import type { KeyValueStore } from '../storage/ports';
 import { App, type Repositories, type Settings, type StorageKind } from '../ui/App';
@@ -68,14 +69,20 @@ async function chooseDictation(): Promise<Dictation | null> {
   return d ? createArtifactDictation(d) : null;
 }
 
-/** Claude's suggestions exist only inside Claude; elsewhere the built-in hints are used. */
-async function chooseFirstSteps(): Promise<FirstStepProvider | null> {
-  if (!window.claude) return null;
-  const sample = (await withTimeout(
-    window.claude.use('sample'),
-    CLAUDE_TIMEOUT_MS,
-  )) as ArtifactSample | null;
-  return sample ? createClaudeFirstSteps(sample) : null;
+/**
+ * Claude's suggestions exist only inside Claude. Elsewhere first steps use the built-in
+ * hints and milestones have no suggestions.
+ */
+async function chooseSuggestions(): Promise<{
+  firstSteps: FirstStepProvider | null;
+  milestones: MilestoneProvider | null;
+}> {
+  const sample = window.claude
+    ? ((await withTimeout(window.claude.use('sample'), CLAUDE_TIMEOUT_MS)) as ArtifactSample | null)
+    : null;
+  return sample
+    ? { firstSteps: createClaudeFirstSteps(sample), milestones: createClaudeMilestones(sample) }
+    : { firstSteps: null, milestones: null };
 }
 
 /** Inside Claude, downloads go through the runtime (the viewer confirms each one). */
@@ -250,6 +257,7 @@ if (root) {
     dictation: Dictation | null;
     dictationChecked: boolean;
     firstSteps: FirstStepProvider | null;
+    milestones: MilestoneProvider | null;
   } = {
     repos: null,
     storage: null,
@@ -257,6 +265,7 @@ if (root) {
     dictation: null,
     dictationChecked: false,
     firstSteps: null,
+    milestones: null,
   };
   const mount = () => {
     render(
@@ -269,6 +278,7 @@ if (root) {
         dictation={current.dictation}
         dictationExpected={Boolean(window.claude) && current.dictationChecked}
         firstSteps={current.firstSteps}
+        milestones={current.milestones}
         locales={SUPPORTED_LOCALES}
         initialSettings={settings}
         onSettingsChange={saveSettings}
@@ -284,8 +294,9 @@ if (root) {
     current.storage = kind;
     mount();
   });
-  void chooseFirstSteps().then((firstSteps) => {
+  void chooseSuggestions().then(({ firstSteps, milestones }) => {
     current.firstSteps = firstSteps;
+    current.milestones = milestones;
     mount();
   });
   void chooseDictation().then((dictation) => {

@@ -5,7 +5,13 @@ import type { Goal } from '../domain/goal';
 import type { Review } from '../domain/review';
 import type { RoutineStep } from '../domain/routine';
 import type { Task } from '../domain/task';
-import type { Dictation, DictationEvents, FirstStepProvider, Sound } from '../platform/ports';
+import type {
+  Dictation,
+  DictationEvents,
+  FirstStepProvider,
+  MilestoneProvider,
+  Sound,
+} from '../platform/ports';
 import { createMemoryRepository } from '../storage/memory';
 import { App, type Settings } from './App';
 
@@ -46,6 +52,7 @@ function setup(
   },
   dictation: Dictation | null = null,
   firstSteps: FirstStepProvider | null = null,
+  milestones: MilestoneProvider | null = null,
 ) {
   const repo = createMemoryRepository<Task>();
   const onSettingsChange = vi.fn();
@@ -65,6 +72,7 @@ function setup(
       dictationExpected={false}
       sound={silent}
       firstSteps={firstSteps}
+      milestones={milestones}
       local={{
         get: (key: string) => store.get(key),
         set: (key: string, value: unknown) => store.set(key, value),
@@ -399,6 +407,22 @@ describe('App', () => {
     fireEvent.keyDown(document.body, { key: 'o' });
     expect(screen.getByRole('heading', { name: 'Goals' })).toBeTruthy();
     expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('suggests milestones with Claude when editing a goal', async () => {
+    const suggest = vi.fn(() => Promise.resolve(['Save the deposit', 'Visit three flats']));
+    setup(undefined, null, null, { suggest });
+    fireEvent.keyDown(document.body, { key: 'o' });
+    fireEvent.input(screen.getByLabelText('Goal'), { target: { value: 'Move out' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest milestones' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Visit three flats' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Next milestone').value).toBe(
+      'Visit three flats',
+    );
+    expect(suggest).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Move out', language: 'en', reached: [] }),
+      expect.anything(),
+    );
   });
 
   it('creates a goal, adds a step and reaches its milestone', () => {

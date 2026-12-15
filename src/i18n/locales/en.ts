@@ -332,6 +332,9 @@ export const en = {
       stepAdded: 'Step added to this week.',
     },
     editor: {
+      suggestMilestones: 'Suggest milestones',
+      thinkingMilestones: 'Thinking of possible milestones…',
+      milestonesFailed: "Claude couldn't answer now. Try again in a moment.",
       newTitle: 'New goal',
       editTitle: 'Edit goal',
       name: 'Goal',

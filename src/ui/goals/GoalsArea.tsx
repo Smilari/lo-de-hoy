@@ -6,6 +6,7 @@ import type { Translator } from '../../i18n';
 import { achievedGoals, activeGoals, type GoalAction, type GoalState } from '../../state/goals';
 import { canAddGoal } from '../../domain/goal';
 import { edgeOrder, type Lists, type TaskAction } from '../../state/tasks';
+import type { MilestoneProvider } from '../../platform/ports';
 import { GoalEditor } from './GoalEditor';
 import { GoalsScreen } from './GoalsScreen';
 
@@ -27,6 +28,7 @@ export interface GoalsAreaProps {
   readonly onReview: () => void;
   readonly onToggleTask: (task: Task) => void;
   readonly onOpenTask: (task: Task) => void;
+  readonly milestones: MilestoneProvider | null;
 }
 
 /** The goals screen and its editor, with the actions they trigger. */
@@ -101,6 +103,7 @@ export function GoalsArea(props: GoalsAreaProps) {
           goal={editingGoal ?? null}
           i18n={i18n}
           currentYear={Number(today.slice(0, 4))}
+          milestones={props.milestones}
           onSave={(fields) => {
             if (editingGoal) {
               dispatchGoal({ type: 'update', id: editingGoal.id, changes: fields });

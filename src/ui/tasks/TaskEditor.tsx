@@ -12,7 +12,7 @@ import type { Translator } from '../../i18n';
 import type { Goal } from '../../domain/goal';
 import type { FirstStepProvider } from '../../platform/ports';
 import type { EditableFields } from '../../state/tasks';
-import { FirstStepIdeas } from './FirstStepIdeas';
+import { FirstStepIdeas } from '../ideas/Ideas';
 
 export interface TaskEditorProps {
   readonly task: Task;

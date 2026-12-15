@@ -31,7 +31,7 @@ import {
   newTasks,
   type EditableFields,
 } from '../state/tasks';
-import type { Dictation, FirstStepProvider, Sound } from '../platform/ports';
+import type { Dictation, FirstStepProvider, MilestoneProvider, Sound } from '../platform/ports';
 import type { KeyValueStore, Repository } from '../storage/ports';
 import type { Goal } from '../domain/goal';
 import {
@@ -100,6 +100,7 @@ export interface AppProps {
   /** True where dictation can exist (inside Claude) even if this view lacks it. */
   readonly dictationExpected: boolean;
   readonly firstSteps: FirstStepProvider | null;
+  readonly milestones: MilestoneProvider | null;
   readonly sound: Sound;
 }
 
@@ -110,6 +111,7 @@ export function App({
   dictation,
   dictationExpected,
   firstSteps,
+  milestones,
   saveFile,
   local,
   repos,
@@ -518,6 +520,7 @@ export function App({
           today={today}
           now={now}
           newId={newId}
+          milestones={milestones}
           goals={goals.state}
           openNew={wantsNewGoal}
           onNewOpened={newGoalOpened}

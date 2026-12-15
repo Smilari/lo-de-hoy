@@ -21,7 +21,7 @@ Everything the single-file version did that daily use relies on, before it is re
 - Swipe a task right to complete it, left to delete it. Done.
 - Keyboard shortcuts: N new, J and K move, X complete, H today, D later, Alt and arrows reorder, Delete, Enter open, R review, Z undo, O new goal, F focus, ? the list of shortcuts. Done.
 - The personal weekly review checklist, as an editable routine next to the guided review (ADR 0006). Done.
-- Milestone suggestions from Claude when editing a goal.
+- Milestone suggestions from Claude when editing a goal. Done.
 - The goals summary ("Rumbo") on the home screen.
 - First-load migration of the old data (`tareas`, `objetivos`, `repaso`), checked against a copy of the real data. Done.
 - Exit: nothing the maintainer uses daily is missing.

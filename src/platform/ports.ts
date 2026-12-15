@@ -35,6 +35,20 @@ export interface FirstStepProvider {
   suggest(request: FirstStepRequest, signal?: AbortSignal): Promise<string[]>;
 }
 
+export interface MilestoneRequest {
+  readonly title: string;
+  readonly targetYear: number | null;
+  readonly why: string;
+  /** Milestones already reached, oldest first. */
+  readonly reached: readonly string[];
+  readonly language: string;
+}
+
+/** Suggests a few possible next milestones for a goal. Rejects when it cannot answer. */
+export interface MilestoneProvider {
+  suggest(request: MilestoneRequest, signal?: AbortSignal): Promise<string[]>;
+}
+
 export type SoundName = 'check' | 'uncheck' | 'add' | 'milestone' | 'chime';
 
 /** Short, soft feedback sounds. Silent where audio cannot play. */

@@ -338,6 +338,9 @@ export const es: Messages = {
       stepAdded: 'Paso sumado a esta semana.',
     },
     editor: {
+      suggestMilestones: 'Sugerir hitos',
+      thinkingMilestones: 'Pensando hitos posibles…',
+      milestonesFailed: 'Claude no pudo responder ahora. Prueba de nuevo en un momento.',
       newTitle: 'Nuevo objetivo',
       editTitle: 'Editar objetivo',
       name: 'Objetivo',
