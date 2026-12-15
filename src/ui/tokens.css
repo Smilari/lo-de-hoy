@@ -8,27 +8,27 @@
 
 :root {
   /* Interface colors */
-  --color-ink: #1c1d3a;
-  --color-muted: #5a5d80;
-  --color-ground: #f3f3fa;
-  --color-surface: #ffffff;
-  --color-surface-soft: #f6f6fc;
-  --color-line: #e2e3f1;
-  --color-line-strong: #d0d2e8;
-  --color-accent: #4a4fc2;
-  --color-accent-strong: #31349a;
-  --color-accent-soft: #e8e9fb;
+  --color-ink: light-dark(#1c1d3a, #e7e8f7);
+  --color-muted: light-dark(#5a5d80, #a4a7c8);
+  --color-ground: light-dark(#f3f3fa, #0f1020);
+  --color-surface: light-dark(#ffffff, #181a2f);
+  --color-surface-soft: light-dark(#f6f6fc, #1f2239);
+  --color-line: light-dark(#e2e3f1, #2b2e4a);
+  --color-line-strong: light-dark(#d0d2e8, #383b5c);
+  --color-accent: light-dark(#4a4fc2, #a3a7ff);
+  --color-accent-strong: light-dark(#31349a, #c3c5ff);
+  --color-accent-soft: light-dark(#e8e9fb, #24275a);
   --color-glow: #ffcf6e;
   /* Action text on the inverted toast surface. */
-  --color-on-ink-action: #ffcf6e;
+  --color-on-ink-action: light-dark(#ffcf6e, #4a4fc2);
 
   /* Primary actions: white text on --color-action passes WCAG AA. */
-  --color-action: #4a4fc2;
-  --color-action-edge: #31349a;
+  --color-action: light-dark(#4a4fc2, #a3a7ff);
+  --color-action-edge: light-dark(#31349a, #777cf0);
   /* Destructive actions; strong enough to carry white in both themes. */
   --color-danger: #b3402e;
   --color-on-danger: #ffffff;
-  --color-on-action: #ffffff;
+  --color-on-action: light-dark(#ffffff, #0f1020);
 
   /* Goals: told apart on tasks by a small dot */
   --goal-0: #2f9e8a;
@@ -91,50 +91,17 @@
   color-scheme: light dark;
 }
 
-/* Dark theme: provisional values, to be reviewed before distribution.
+/* Themes: every colour above is light-dark(light, dark), and color-scheme picks one.
    The user's choice in Settings (data-appearance) wins. Without one, the app follows the
    host's data-theme (set by the Claude viewer) and then the system preference. */
 :root[data-appearance='dark'],
 :root:not([data-appearance])[data-theme='dark'] {
   color-scheme: dark;
-  --color-ink: #e7e8f7;
-  --color-muted: #a4a7c8;
-  --color-ground: #0f1020;
-  --color-surface: #181a2f;
-  --color-surface-soft: #1f2239;
-  --color-line: #2b2e4a;
-  --color-line-strong: #383b5c;
-  --color-accent: #a3a7ff;
-  --color-accent-strong: #c3c5ff;
-  --color-accent-soft: #24275a;
-  --color-action: #a3a7ff;
-  --color-action-edge: #777cf0;
-  --color-on-action: #0f1020;
-  --color-on-ink-action: #4a4fc2;
 }
 
 :root[data-appearance='light'],
 :root:not([data-appearance])[data-theme='light'] {
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-appearance='light']):not([data-theme='light']) {
-    --color-ink: #e7e8f7;
-    --color-muted: #a4a7c8;
-    --color-ground: #0f1020;
-    --color-surface: #181a2f;
-    --color-surface-soft: #1f2239;
-    --color-line: #2b2e4a;
-    --color-line-strong: #383b5c;
-    --color-accent: #a3a7ff;
-    --color-accent-strong: #c3c5ff;
-    --color-accent-soft: #24275a;
-    --color-action: #a3a7ff;
-    --color-action-edge: #777cf0;
-    --color-on-action: #0f1020;
-    --color-on-ink-action: #4a4fc2;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
