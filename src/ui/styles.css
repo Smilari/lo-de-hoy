@@ -306,6 +306,19 @@ button {
   border-bottom: 0;
 }
 
+/* Keyboard focus marks the whole row, not just the text part of it. */
+.task-row__body:focus-visible {
+  outline: none;
+}
+
+.task-row:has(.task-row__body:focus-visible) {
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-soft);
+  box-shadow:
+    inset 3px 0 0 var(--color-accent),
+    0 0 0 2px var(--color-accent-soft);
+}
+
 .check {
   display: grid;
   place-items: center;
