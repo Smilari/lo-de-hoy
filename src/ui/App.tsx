@@ -57,7 +57,7 @@ import { neighbourOf, ROW_SHORTCUTS, shortcutFor, stepFrom, type Shortcut } from
 import { Loading } from './shell/Loading';
 import { ShortcutsSheet } from './shell/ShortcutsSheet';
 import { skyAt, skyStyle } from './sky';
-import { animate, settled } from './viewTransition';
+import { animate, crossfade, settled } from './viewTransition';
 import { Home } from './Home';
 import { useHashRoute } from './hooks/useHashRoute';
 import type { Zone } from './hooks/useDragBoard';
@@ -775,10 +775,14 @@ export function App({
           locales={locales}
           theme={settings.theme}
           onLocale={(locale) => {
-            changeSettings({ ...settings, locale });
+            crossfade(() => {
+              changeSettings({ ...settings, locale });
+            });
           }}
           onTheme={(theme) => {
-            changeSettings({ ...settings, theme });
+            crossfade(() => {
+              changeSettings({ ...settings, theme });
+            });
           }}
           sound={settings.sound}
           onSound={(on) => {

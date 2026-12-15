@@ -42,6 +42,31 @@ export function animate(update: () => void): void {
     });
 }
 
+/**
+ * A soft crossfade of the whole page, for changes that swap every word or colour at once
+ * (language, theme), which otherwise flash.
+ */
+export function crossfade(update: () => void): void {
+  if (typeof document.startViewTransition !== 'function' || reducedMotion() || running) {
+    update();
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.crossfade = '';
+  const transition = document.startViewTransition(async () => {
+    update();
+    await rendered();
+  });
+  running = transition;
+  latest = transition.updateCallbackDone.catch(() => undefined);
+  transition.finished
+    .catch(() => undefined)
+    .finally(() => {
+      delete root.dataset.crossfade;
+      if (running === transition) running = null;
+    });
+}
+
 /** Resolves once the latest animated change is in the DOM, e.g. to move focus after it. */
 export function settled(): Promise<void> {
   return latest;
