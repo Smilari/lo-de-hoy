@@ -5,8 +5,8 @@ One phase at a time. A phase is done when its exit criteria are met and `npm run
 | #   | Phase                       | Status  |
 | --- | --------------------------- | ------- |
 | 1   | Core from Moss              | Done    |
-| 2   | Parity with the old version | Active  |
-| 3   | Replace the old version     | Planned |
+| 2   | Parity with the old version | Done    |
+| 3   | Replace the old version     | Active  |
 | 4   | Clean and alive (design)    | Planned |
 | 5   | Glanceable progress         | Planned |
 
@@ -28,13 +28,14 @@ Everything the single-file version did that daily use relies on, before it is re
 
 ## 3. Replace the old version
 
-- Publish in the Lo de Hoy artifact; the old collections stay untouched, so the previous version can be republished if needed.
+- Published in the Lo de Hoy artifact on 2026-12-15 (version `1797350803-076a`, previous `1797176863-09fe`). The old collections stay untouched, so the previous version can be republished if needed.
 - Exit: a week of daily use without going back.
 
 ## 4. Clean and alive (design)
 
 - A design pass with clean graphics and meaningful, light animation: completing, planning, moving, the focus timer, the review.
 - Dark theme review.
+- The background: the previous version's Today panel changed with the time of day (morning, day, afternoon, night with stars). Bring it back in a cleaner form.
 
 ## 5. Glanceable progress
 
