@@ -210,7 +210,8 @@ export function doneHistory(state: TaskState, limit = DONE_SHOWN): DoneDay[] {
     .slice(0, limit);
   const days: { day: LocalDate; tasks: Task[] }[] = [];
   for (const task of done) {
-    const day = task.completedOn as LocalDate;
+    const day = task.completedOn;
+    if (day === null) continue;
     const last = days.at(-1);
     if (last?.day === day) last.tasks.push(task);
     else days.push({ day, tasks: [task] });
