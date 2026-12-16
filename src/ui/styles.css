@@ -2657,3 +2657,9 @@ html[data-crossfade]::view-transition-new(*) {
 .fold[open]::details-content {
   padding-top: var(--space-3);
 }
+
+/* Later and Done clip their content so it can grow open; while a task is dragged out of
+   them, that clip would hide it, so it is lifted. */
+.board--dragging .later[open]::details-content {
+  overflow: visible;
+}
