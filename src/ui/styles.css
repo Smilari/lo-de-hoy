@@ -2665,3 +2665,77 @@ html[data-crossfade]::view-transition-new(*) {
 .board--dragging .later[open]::details-content {
   overflow: visible;
 }
+
+/* ---------- Today's ring (src/ui/progress) ---------- */
+.sky .section__head {
+  align-items: center;
+}
+
+.day-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.day-ring {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+
+.day-ring__track {
+  stroke: rgb(255 255 255 / 0.22);
+}
+
+.day-ring__fill {
+  stroke: var(--color-glow);
+  opacity: 0;
+  transition:
+    stroke-dasharray 600ms var(--ease-out),
+    opacity var(--duration-fast) linear;
+}
+
+.day-ring__fill.is-on {
+  opacity: 1;
+}
+
+.day-ring__check {
+  stroke: var(--color-glow);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+/* The day is done: a check draws itself inside and the ring glows for a moment. */
+.day-ring--full {
+  animation: ring-full 900ms 350ms var(--ease-out);
+}
+
+.day-ring--full .day-ring__check {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 400ms 400ms var(--ease-out);
+}
+
+@keyframes ring-full {
+  35% {
+    filter: drop-shadow(0 0 8px var(--color-glow));
+    transform: scale(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-ring--full {
+    animation: none;
+  }
+
+  .day-ring__fill,
+  .day-ring--full .day-ring__check {
+    transition: none;
+  }
+}

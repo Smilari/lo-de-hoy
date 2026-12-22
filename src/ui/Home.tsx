@@ -10,6 +10,7 @@ import { CaptureBar } from './tasks/CaptureBar';
 import { SuggestionCard } from './tasks/SuggestionCard';
 import type { Suggestion } from '../state/suggest';
 import type { Dictation } from '../platform/ports';
+import { DayRing } from './progress/DayRing';
 import { TaskRow } from './tasks/TaskRow';
 import type { Goal } from '../domain/goal';
 import { GoalsSummary } from './goals/GoalsSummary';
@@ -95,8 +96,9 @@ export function Home(props: HomeProps) {
     day: 'numeric',
   });
   const done = lists.doneToday.length;
-  const total = done + lists.today.length;
-  const allDone = total > 0 && lists.today.length === 0 && lists.overdue.length === 0;
+  // Overdue tasks sit in the Today panel too, so the count and the ring include them.
+  const total = done + lists.today.length + lists.overdue.length;
+  const allDone = total > 0 && done === total;
   const rowProps = { today, i18n, onToggle: props.onToggle, onOpen: props.onOpen };
   const celebrate = (task: Task) => task.id === props.justCompleted;
   const colorOf = (task: Task) =>
@@ -146,8 +148,11 @@ export function Home(props: HomeProps) {
             <div class="section__head">
               <h1 id="today-title">{i18n.t('tasks.bucket.today')}</h1>
               {total > 0 && (
-                <span key={done} class="section__meta section__meta--bump">
-                  {i18n.t('tasks.doneOfTotal', { done, total })}
+                <span class="day-progress">
+                  <span key={done} class="section__meta section__meta--bump">
+                    {i18n.t('tasks.doneOfTotal', { done, total })}
+                  </span>
+                  <DayRing done={done} total={total} />
                 </span>
               )}
             </div>

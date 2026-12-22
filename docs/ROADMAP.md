@@ -2,13 +2,13 @@
 
 One phase at a time. A phase is done when its exit criteria are met and `npm run check` passes. Update this file whenever a phase starts or ends.
 
-| #   | Phase                       | Status  |
-| --- | --------------------------- | ------- |
-| 1   | Core from Moss              | Done    |
-| 2   | Parity with the old version | Done    |
-| 3   | Replace the old version     | Done    |
-| 4   | Clean and alive (design)    | Planned |
-| 5   | Glanceable progress         | Planned |
+| #   | Phase                       | Status |
+| --- | --------------------------- | ------ |
+| 1   | Core from Moss              | Done   |
+| 2   | Parity with the old version | Done   |
+| 3   | Replace the old version     | Done   |
+| 4   | Clean and alive (design)    | Done   |
+| 5   | Glanceable progress         | Active |
 
 ## 1. Core from Moss
 
@@ -41,3 +41,7 @@ Everything the single-file version did that daily use relies on, before it is re
 ## 5. Glanceable progress
 
 - A calm view of the week (what got done, steps toward each goal) on the home screen, never a score or a streak (see `docs/PRINCIPLES.md`).
+- A ring next to today's count, one segment per task (`src/ui/progress`). Done.
+- The seven days of the week, with no mark against an empty one.
+- Each goal's path of reached milestones.
+- In the weekly review, a decision on tasks that have waited in Later for more than a month: do it, date it or let it go.
