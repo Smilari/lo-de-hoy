@@ -82,6 +82,7 @@ function toTask(
     time: due ? time(raw.hora) : null,
     plannedFor: date(raw.hoy),
     someday: raw.luego === true,
+    decidedOn: null,
     goalId: str(raw.obj) || null,
     repeat,
     order: typeof raw.orden === 'number' && Number.isFinite(raw.orden) ? raw.orden : 0,

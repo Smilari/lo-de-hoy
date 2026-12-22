@@ -44,4 +44,6 @@ Everything the single-file version did that daily use relies on, before it is re
 - A ring next to today's count, one segment per task (`src/ui/progress`). Done.
 - The seven days of the week, with no mark against an empty one.
 - Each goal's path of reached milestones.
-- In the weekly review, a decision on tasks that have waited in Later for more than a month: do it, date it or let it go.
+- In the weekly review, a decision on tasks that have waited in Later for more than a month: this week, a date, another month or let it go. Done, one task at a time (`src/ui/review/TidyStep.tsx`); an answered task is not asked about again for a month.
+- Quick actions on a task with a right click (press and hold is already the drag on phones).
+- Rethink the Done list so it stays useful as it grows; it may share a design with the seven days.

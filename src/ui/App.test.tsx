@@ -522,7 +522,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(within(screen.getByRole('dialog')).getByText('Overdue by 8 days')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Let go' }));
-    expect(screen.getByText('Nothing to tidy. Your lists are in good shape.')).toBeTruthy();
+    expect(screen.getByText('Everything here is decided.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText(/No active goals yet/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }));

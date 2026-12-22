@@ -27,7 +27,7 @@ export interface TaskState {
 
 export type EditableFields = Pick<
   Task,
-  'title' | 'firstStep' | 'note' | 'due' | 'time' | 'someday' | 'goalId' | 'repeat'
+  'title' | 'firstStep' | 'note' | 'due' | 'time' | 'someday' | 'decidedOn' | 'goalId' | 'repeat'
 >;
 
 export type TaskAction =
@@ -182,7 +182,11 @@ export function lists(state: TaskState, today: LocalDate): Lists {
   const doneToday: Task[] = [];
   for (const task of state.tasks.values()) {
     if (isOpen(task)) groups[bucketOf(task, today)].push(task);
-    else if (task.completedOn === today && (task.plannedFor === today || task.due === today))
+    else if (
+      task.completedOn === today &&
+      // Overdue tasks sit in the Today panel too, so finishing one counts there.
+      (task.plannedFor === today || (task.due !== null && task.due <= today))
+    )
       doneToday.push(task);
   }
   return {

@@ -44,9 +44,31 @@ describe('review steps', () => {
       make('fresh'),
     ].reduce((s, task) => reduce(s, { type: 'add', task }), emptyState);
     expect(tidyItems(lists(state, today), today)).toEqual([
-      { task: state.tasks.get('late' as TaskId), reason: { kind: 'overdue', days: 3 } },
-      { task: state.tasks.get('old' as TaskId), reason: { kind: 'waiting', days: 42 } },
+      { task: state.tasks.get('late' as TaskId), from: 'overdue', days: 3 },
+      { task: state.tasks.get('old' as TaskId), from: 'week', days: 42 },
     ]);
+  });
+
+  it('asks about Later after a month, and again a month after each answer', () => {
+    const parked = { someday: true, createdAt: '2026-06-01T10:00:00Z' };
+    const state = [
+      make('never asked', parked),
+      make('asked last week', { ...parked, decidedOn: '2026-12-06' as LocalDate }),
+      make('asked in October', { ...parked, decidedOn: '2026-10-10' as LocalDate }),
+      make('new', { someday: true }),
+    ].reduce((s, task) => reduce(s, { type: 'add', task }), emptyState);
+    const items = tidyItems(lists(state, today), today);
+    expect(items.map((x) => x.task.id)).toEqual(['never asked', 'asked in October']);
+    expect(items[0]).toMatchObject({ from: 'later', days: 195 });
+  });
+
+  it('counts an overdue task finished today as done today', () => {
+    const task = make('late', { due: '2026-12-10' as LocalDate });
+    const state = reduce(emptyState, {
+      type: 'add',
+      task: complete(task, '2026-12-13T10:00:00Z', today),
+    });
+    expect(lists(state, today).doneToday).toHaveLength(1);
   });
 
   it('counts open steps per goal', () => {

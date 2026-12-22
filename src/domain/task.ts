@@ -23,6 +23,8 @@ export interface Task {
   readonly plannedFor: LocalDate | null;
   /** Parked for later: hidden from the week until the user brings it back. */
   readonly someday: boolean;
+  /** Last day the review asked about this waiting task and an answer was given. */
+  readonly decidedOn: LocalDate | null;
   readonly goalId: string | null;
   /** Repeating tasks come back after completion; anchored to their due date. */
   readonly repeat: Repeat | null;
@@ -59,6 +61,7 @@ export function createTask(input: NewTask): Task {
     time: input.time ?? null,
     plannedFor: null,
     someday: false,
+    decidedOn: null,
     goalId: input.goalId ?? null,
     repeat: input.repeat ?? null,
     order: input.order ?? 0,
@@ -89,6 +92,7 @@ export function nextRepetition(task: Task, id: TaskId, at: string, day: LocalDat
     due: nextOccurrence(task.repeat, after),
     plannedFor: null,
     someday: false,
+    decidedOn: null,
     createdAt: at,
     completedAt: null,
     completedOn: null,
@@ -187,6 +191,7 @@ export function decodeTask(raw: unknown): Task | null {
     time,
     plannedFor,
     someday: r.someday === true,
+    decidedOn: isString(r.decidedOn) && isLocalDate(r.decidedOn) ? r.decidedOn : null,
     goalId,
     repeat: r.repeat === undefined || r.repeat === null ? null : decodeRepeat(r.repeat),
     order: typeof r.order === 'number' && Number.isFinite(r.order) ? r.order : 0,

@@ -22,35 +22,46 @@ export function weekSummary(tasks: TaskState, goals: GoalState, week: LocalDate)
   return { done, milestones };
 }
 
-export type TidyReason =
-  | { readonly kind: 'overdue'; readonly days: number }
-  | { readonly kind: 'waiting'; readonly days: number };
-
 export interface TidyItem {
   readonly task: Task;
-  readonly reason: TidyReason;
+  /** Where the task is stuck: past its date, in the week list or in Later. */
+  readonly from: 'overdue' | 'week' | 'later';
+  /** Days overdue, or days since it was written down. */
+  readonly days: number;
 }
 
-/** Tasks in the week list this old are worth a second look. */
-export const STALE_DAYS = 14;
-const MAX_TIDY = 8;
+/** Days before the review asks about a waiting task, and before it asks again. */
+export const STALE_DAYS = { week: 14, later: 30 } as const;
+/** Few enough to decide in a couple of minutes; the rest wait for the next review. */
+export const MAX_TIDY = 8;
 
-/** Overdue tasks, then week tasks that have waited a long time: keep, park or let go. */
-export function tidyItems(lists: Lists, today: LocalDate): TidyItem[] {
-  const overdue = lists.overdue.map((task) => ({
-    task,
-    reason: { kind: 'overdue', days: task.due ? daysBetween(task.due, today) : 0 } as const,
-  }));
-  const stale = lists.week
+function waiting(tasks: readonly Task[], from: 'week' | 'later', today: LocalDate): TidyItem[] {
+  return tasks
     .filter((t) => t.due === null)
     .map((task) => {
       const created = task.createdAt.slice(0, 10);
-      return { task, days: isLocalDate(created) ? daysBetween(created, today) : 0 };
+      const days = isLocalDate(created) ? daysBetween(created, today) : 0;
+      return { task, from, days };
     })
-    .filter((x) => x.days >= STALE_DAYS)
-    .sort((a, b) => b.days - a.days)
-    .map(({ task, days }) => ({ task, reason: { kind: 'waiting', days } as const }));
-  return [...overdue, ...stale].slice(0, MAX_TIDY);
+    .filter(({ task, days }) => {
+      const since = task.decidedOn ? daysBetween(task.decidedOn, today) : days;
+      return since >= STALE_DAYS[from];
+    })
+    .sort((a, b) => b.days - a.days);
+}
+
+/** What needs a decision: overdue tasks, then what has waited long in the week and in Later. */
+export function tidyItems(lists: Lists, today: LocalDate): TidyItem[] {
+  const overdue = lists.overdue.map((task) => ({
+    task,
+    from: 'overdue' as const,
+    days: task.due ? daysBetween(task.due, today) : 0,
+  }));
+  return [
+    ...overdue,
+    ...waiting(lists.week, 'week', today),
+    ...waiting(lists.later, 'later', today),
+  ].slice(0, MAX_TIDY);
 }
 
 /** Open steps already planned for each goal. */

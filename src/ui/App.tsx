@@ -744,11 +744,25 @@ export function App({
             if (on) sound.play('check');
             tickReview(step.id, on);
           }}
-          onPark={(task) => {
-            dispatch({ type: 'update', id: task.id, changes: { someday: true, due: null } });
+          today={today}
+          onDecide={(task, decision) => {
+            if (decision.kind === 'keep') return;
+            if (decision.kind === 'drop') {
+              dispatch({ type: 'remove', id: task.id });
+              return;
+            }
+            dispatch({
+              type: 'update',
+              id: task.id,
+              changes: {
+                someday: decision.kind === 'later',
+                due: decision.kind === 'date' ? decision.due : null,
+                decidedOn: today,
+              },
+            });
           }}
-          onDrop={(task) => {
-            dispatch({ type: 'remove', id: task.id });
+          onUndoDecision={() => {
+            dispatch({ type: 'undo' });
           }}
           onSetMilestone={(goal, title) => {
             goals.dispatch({ type: 'update', id: goal.id, changes: { nextMilestone: title } });

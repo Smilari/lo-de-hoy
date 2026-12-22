@@ -1,23 +1,19 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Goal } from '../../domain/goal';
 import type { RoutineStep } from '../../domain/routine';
-import type { Task, TaskId } from '../../domain/task';
 import type { Translator } from '../../i18n';
-import type { TidyItem, WeekSummary } from '../../state/review-steps';
+import type { WeekSummary } from '../../state/review-steps';
 import { CheckIcon } from '../icons';
+import { TidyStep, type TidyStepProps } from './TidyStep';
 
-export interface ReviewSheetProps {
-  readonly i18n: Translator;
+export interface ReviewSheetProps extends TidyStepProps {
   readonly summary: WeekSummary;
-  readonly tidy: readonly TidyItem[];
   readonly goals: readonly Goal[];
   readonly plannedSteps: ReadonlyMap<string, number>;
   /** The person's own steps, ticked as they go; the sheet opens with them. */
   readonly routine: readonly RoutineStep[];
   readonly ticked: ReadonlySet<string>;
   readonly onTick: (step: RoutineStep, on: boolean) => void;
-  readonly onPark: (task: Task) => void;
-  readonly onDrop: (task: Task) => void;
   readonly onSetMilestone: (goal: Goal, title: string) => void;
   readonly onAddStep: (goal: Goal, title: string) => void;
   readonly onFinish: () => void;
@@ -94,73 +90,6 @@ function WeekStep({ i18n, summary }: { i18n: Translator; summary: WeekSummary })
             ))}
           </ul>
         </>
-      )}
-    </div>
-  );
-}
-
-function TidyStep(props: ReviewSheetProps) {
-  const { i18n } = props;
-  const [handled, setHandled] = useState<ReadonlySet<TaskId>>(new Set());
-  const items = props.tidy.filter((item) => !handled.has(item.task.id));
-  const done = (task: Task) => {
-    setHandled((prev) => new Set([...prev, task.id]));
-  };
-  return (
-    <div class="review-step">
-      <p class="review-muted">{i18n.t('review.tidy.intro')}</p>
-      {items.length === 0 ? (
-        <p class="review-empty">{i18n.t('review.tidy.empty')}</p>
-      ) : (
-        <ul class="tidy-list">
-          {items.map(({ task, reason }) => (
-            <li key={task.id} class="tidy-item">
-              <div>
-                <span class="tidy-item__title">{task.title}</span>
-                <span class="review-muted">
-                  {i18n.plural(
-                    reason.kind === 'overdue' ? 'review.tidy.overdue' : 'review.tidy.waiting',
-                    reason.days,
-                  )}
-                </span>
-              </div>
-              <div class="tidy-item__actions">
-                <button
-                  type="button"
-                  class="button button--ghost button--small"
-                  onClick={() => {
-                    done(task);
-                  }}
-                >
-                  {i18n.t('review.tidy.keep')}
-                </button>
-                {/* Parking drops the date, which a repeating task needs. */}
-                {!task.repeat && (
-                  <button
-                    type="button"
-                    class="button button--secondary button--small"
-                    onClick={() => {
-                      props.onPark(task);
-                      done(task);
-                    }}
-                  >
-                    {i18n.t('review.tidy.later')}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  class="button button--danger button--small"
-                  onClick={() => {
-                    props.onDrop(task);
-                    done(task);
-                  }}
-                >
-                  {i18n.t('review.tidy.drop')}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
       )}
     </div>
   );
