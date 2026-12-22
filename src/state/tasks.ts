@@ -27,7 +27,16 @@ export interface TaskState {
 
 export type EditableFields = Pick<
   Task,
-  'title' | 'firstStep' | 'note' | 'due' | 'time' | 'someday' | 'decidedOn' | 'goalId' | 'repeat'
+  | 'title'
+  | 'firstStep'
+  | 'note'
+  | 'due'
+  | 'time'
+  | 'plannedFor'
+  | 'someday'
+  | 'decidedOn'
+  | 'goalId'
+  | 'repeat'
 >;
 
 export type TaskAction =
@@ -203,24 +212,53 @@ export interface DoneDay {
   readonly tasks: readonly Task[];
 }
 
-/** How many completed tasks the Done list shows; older ones stay stored. */
-export const DONE_SHOWN = 80;
-
-/** The latest completed tasks, newest first, grouped by the day they were done. */
-export function doneHistory(state: TaskState, limit = DONE_SHOWN): DoneDay[] {
+/** Every completed task by the day it was done, newest first in both. */
+export function doneByDay(state: TaskState): ReadonlyMap<LocalDate, readonly Task[]> {
   const done = [...state.tasks.values()]
     .filter((t) => t.completedAt !== null && t.completedOn !== null)
-    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
-    .slice(0, limit);
-  const days: { day: LocalDate; tasks: Task[] }[] = [];
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
+  const days = new Map<LocalDate, Task[]>();
   for (const task of done) {
-    const day = task.completedOn;
-    if (day === null) continue;
-    const last = days.at(-1);
-    if (last?.day === day) last.tasks.push(task);
-    else days.push({ day, tasks: [task] });
+    if (task.completedOn === null) continue;
+    const list = days.get(task.completedOn);
+    if (list) list.push(task);
+    else days.set(task.completedOn, [task]);
   }
   return days;
+}
+
+/** How many tasks a search in the history shows. */
+export const SEARCH_LIMIT = 30;
+
+/** Lower case and without accents, so "analisis" finds "Análisis". */
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+/** Completed tasks whose title or note has every word of the query, by day. */
+export function searchDone(
+  days: ReadonlyMap<LocalDate, readonly Task[]>,
+  query: string,
+  limit = SEARCH_LIMIT,
+): DoneDay[] {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const found: DoneDay[] = [];
+  let left = limit;
+  for (const [day, tasks] of days) {
+    const hits = tasks
+      .filter((t) => {
+        const text = plain(`${t.title} ${t.note}`);
+        return words.every((w) => text.includes(w));
+      })
+      .slice(0, left);
+    if (hits.length) found.push({ day, tasks: hits });
+    left -= hits.length;
+    if (left <= 0) break;
+  }
+  return found;
 }
 
 /** Order value that puts a task at the top or bottom of a list. */

@@ -3,14 +3,14 @@ import type { ParsedCapture } from '../domain/capture/parse';
 import type { LocalDate } from '../domain/date';
 import { TODAY_LIMIT, type Task, type TaskId } from '../domain/task';
 import type { Translator } from '../i18n';
-import type { DoneDay, Lists } from '../state/tasks';
-import { pastDayLabel } from './format';
+import type { Lists } from '../state/tasks';
 import { ChevronIcon, FlagIcon, SettingsIcon } from './icons';
 import { CaptureBar } from './tasks/CaptureBar';
 import { SuggestionCard } from './tasks/SuggestionCard';
 import type { Suggestion } from '../state/suggest';
 import type { Dictation } from '../platform/ports';
 import { DayRing } from './progress/DayRing';
+import { WeekStrip } from './progress/WeekStrip';
 import { TaskRow } from './tasks/TaskRow';
 import type { Goal } from '../domain/goal';
 import { GoalsSummary } from './goals/GoalsSummary';
@@ -26,8 +26,8 @@ export interface HomeProps {
   readonly celebrating: boolean;
   /** The task completed a moment ago, which celebrates once. */
   readonly justCompleted: string | null;
-  /** Recently completed tasks by day, for the Done list at the end. */
-  readonly done: readonly DoneDay[];
+  /** Completed tasks by day, for the week strip at the end. */
+  readonly done: ReadonlyMap<LocalDate, readonly Task[]>;
   readonly canPlanToday: boolean;
   readonly notice: string | null;
   readonly captureRef: { current: HTMLInputElement | null };
@@ -311,39 +311,15 @@ export function Home(props: HomeProps) {
             </details>
           }
 
-          {props.done.length > 0 && (
-            <details class="card later done-list">
-              <summary>
-                <span>
-                  {i18n.t('tasks.bucket.done')}{' '}
-                  <span class="later__count">
-                    · {props.done.reduce((n, d) => n + d.tasks.length, 0)}
-                  </span>
-                </span>
-                <ChevronIcon />
-              </summary>
-              {props.done.map(({ day, tasks }) => (
-                <section
-                  key={day}
-                  class="done-list__day"
-                  aria-label={pastDayLabel(day, today, i18n)}
-                >
-                  <h3 class="done-list__heading">{pastDayLabel(day, today, i18n)}</h3>
-                  <ul class="task-list">
-                    {tasks.map((task) => (
-                      <TaskRow
-                        key={task.id}
-                        task={task}
-                        done
-                        animated={false}
-                        celebrate={celebrate(task)}
-                        {...rowProps}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </details>
+          {props.done.size > 0 && (
+            <WeekStrip
+              i18n={i18n}
+              today={today}
+              done={props.done}
+              justCompleted={props.justCompleted}
+              onToggle={props.onToggle}
+              onOpen={props.onOpen}
+            />
           )}
 
           {!props.review && (

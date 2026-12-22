@@ -4,6 +4,7 @@ import type { Goal } from '../../domain/goal';
 import type { Task } from '../../domain/task';
 import type { Translator } from '../../i18n';
 import { BackIcon, CheckIcon, ChevronIcon, PlusIcon } from '../icons';
+import { GoalPath } from './GoalPath';
 import { TaskRow } from '../tasks/TaskRow';
 
 export interface GoalsScreenProps {
@@ -151,6 +152,8 @@ function GoalCard(props: GoalsScreenProps & { goal: Goal }) {
         </button>
       </header>
       {goal.why && <p class="goal-card__why">{goal.why}</p>}
+
+      <GoalPath goal={goal} />
 
       <div class="milestone">
         <span class="milestone__label">{i18n.t('goals.nextMilestone')}</span>

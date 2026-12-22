@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ParsedCapture } from '../domain/capture/parse';
-import { toLocalDate } from '../domain/date';
+import { toLocalDate, type LocalDate } from '../domain/date';
 import {
   decodeFocus,
   isFinished,
@@ -25,7 +25,7 @@ import {
 import { createTranslator, type Locale, type MessageKey, type Params } from '../i18n';
 import {
   canPlanToday,
-  doneHistory,
+  doneByDay,
   edgeOrder,
   lists as toLists,
   moveOrder,
@@ -55,6 +55,8 @@ import { suggestForToday } from '../state/suggest';
 import { GoalsArea } from './goals/GoalsArea';
 import { neighbourOf, ROW_SHORTCUTS, shortcutFor, stepFrom, type Shortcut } from './shortcuts';
 import { Loading } from './shell/Loading';
+import { TaskMenu } from './menu/TaskMenu';
+import { useTaskMenu } from './hooks/useTaskMenu';
 import { ShortcutsSheet } from './shell/ShortcutsSheet';
 import { skyAt, skyStyle } from './sky';
 import { animate, crossfade, settled } from './viewTransition';
@@ -143,7 +145,8 @@ export function App({
   // The page appears whole, once every list is in, instead of filling in piece by piece.
   const loaded = ready && goals.ready && reviews.ready && routineStore.ready;
   const view = useMemo(() => toLists(state, today), [state, today]);
-  const done = useMemo(() => doneHistory(state), [state]);
+  const done = useMemo(() => doneByDay(state), [state]);
+  const [menu, closeMenu] = useTaskMenu();
   const [route, go] = useHashRoute();
   useEffect(() => {
     sound.setEnabled(settings.sound);
@@ -489,6 +492,23 @@ export function App({
     });
   };
 
+  /** Changes from the quick menu that keep the task where the person can see it. */
+  const setDate = (task: Task, due: LocalDate | null) => {
+    animate(() => {
+      // A new date replaces having picked it for today or parked it.
+      const changes = { due, someday: false, ...(due ? { plannedFor: null } : { time: null }) };
+      if (!dispatch({ type: 'update', id: task.id, changes })) return;
+      if (due) notify('toast.dated', true, { when: dayLabel(due, today, i18n) });
+      else notify('toast.undated', true);
+    });
+  };
+  const setGoal = (task: Task, goal: Goal | null) => {
+    if (!dispatch({ type: 'update', id: task.id, changes: { goalId: goal?.id ?? null } })) return;
+    if (goal) notify('toast.linked', true, { title: goal.title });
+    else notify('toast.unlinked', true);
+  };
+  const menuTask = menu ? state.tasks.get(menu.taskId as TaskId) : undefined;
+
   const runShortcut = (shortcut: Shortcut, rowId: string | null) => {
     const task = rowId ? state.tasks.get(rowId as TaskId) : undefined;
     const open = task && isOpen(task) ? task : undefined;
@@ -553,7 +573,7 @@ export function App({
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.closest('input, textarea, select, [contenteditable]')) return;
-      if (document.querySelector('dialog[open]')) return;
+      if (document.querySelector('dialog[open], [role="menu"]')) return;
       const shortcut = shortcutFor(event);
       if (!shortcut) return;
       const rowId =
@@ -837,6 +857,43 @@ export function App({
           i18n={i18n}
           onClose={() => {
             setShowShortcuts(false);
+          }}
+        />
+      )}
+      {menu && menuTask && (
+        <TaskMenu
+          key={`${menu.taskId}-${String(menu.x)}-${String(menu.y)}`}
+          i18n={i18n}
+          today={today}
+          task={menuTask}
+          x={menu.x}
+          y={menu.y}
+          canPlanToday={canPlanToday(state, today)}
+          goals={active}
+          onToggle={() => {
+            toggle(menuTask);
+          }}
+          onToggleToday={() => {
+            toggleToday(menuTask);
+          }}
+          onToggleLater={() => {
+            toggleLater(menuTask);
+          }}
+          onDate={(due) => {
+            setDate(menuTask, due);
+          }}
+          onGoal={(goal) => {
+            setGoal(menuTask, goal);
+          }}
+          onFocus={() => {
+            openFocus(menuTask);
+          }}
+          onDelete={() => {
+            remove(menuTask);
+          }}
+          onClose={(refocus) => {
+            closeMenu();
+            if (refocus) focusRow(menu.taskId);
           }}
         />
       )}

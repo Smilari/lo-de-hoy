@@ -374,11 +374,12 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Open the bank app' })).toBeTruthy();
   });
 
-  it('keeps completed tasks in a Done list where they can be reopened', async () => {
+  it('keeps completed tasks in a week strip where they can be reopened', async () => {
     const { repo } = setup();
     capture('water the plants');
     fireEvent.click(screen.getByRole('button', { name: 'Complete: water the plants' }));
-    const done = closest(screen.getByText('Done'), 'details');
+    const done = closest(screen.getByRole('heading', { name: 'Done' }), 'section');
+    fireEvent.click(within(done).getByRole('button', { name: 'Wednesday, December 9: 1 done' }));
     expect(within(done).getByRole('heading', { name: 'Today' })).toBeTruthy();
     fireEvent.click(
       within(done).getByRole('button', { name: 'Mark as not done: water the plants' }),
@@ -387,6 +388,40 @@ describe('App', () => {
       expect((await repo.list())[0]?.completedAt).toBeNull();
     });
     expect(screen.queryByText('Done')).toBeNull();
+  });
+
+  it('finds a done task by its words', () => {
+    setup();
+    for (const title of ['call the dentist', 'water the plants']) {
+      capture(title);
+      fireEvent.click(screen.getByRole('button', { name: `Complete: ${title}` }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Search done tasks' }));
+    fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'DENTIST' } });
+    expect(screen.getByRole('button', { name: 'Edit: call the dentist' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Edit: water the plants' })).toBeNull();
+  });
+
+  it('offers quick actions on a task with a right click', async () => {
+    const { repo } = setup();
+    capture('call the bank');
+    const row = () => screen.getByRole('button', { name: 'Edit: call the bank' });
+    fireEvent.contextMenu(row());
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.contextMenu(row());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Do today' }));
+    expect(screen.getByText('Moved to Today.')).toBeTruthy();
+    // A date takes it out of Today, where it was picked by hand.
+    fireEvent.contextMenu(row());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Monday' }));
+    await waitFor(async () => {
+      expect((await repo.list())[0]).toMatchObject({ due: '2026-12-14', plannedFor: null });
+    });
+    fireEvent.contextMenu(row());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(screen.queryByRole('button', { name: 'Edit: call the bank' })).toBeNull();
   });
 
   it('keeps the weekly review one tap away before its day', () => {

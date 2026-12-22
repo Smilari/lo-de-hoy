@@ -1,5 +1,6 @@
 import type { Goal } from '../../domain/goal';
 import type { Translator } from '../../i18n';
+import { GoalPath } from './GoalPath';
 
 export interface GoalsSummaryProps {
   readonly i18n: Translator;
@@ -37,6 +38,7 @@ export function GoalsSummary({ i18n, goals, openSteps, onOpen }: GoalsSummaryPro
                       ? `${i18n.t('goals.nextMilestone')}: ${goal.nextMilestone}`
                       : i18n.t('goals.noMilestone')}
                   </span>
+                  {goal.milestones.length > 0 && <GoalPath goal={goal} small />}
                 </span>
                 {steps > 0 && (
                   <span class="direction__steps">{i18n.plural('goals.summary.steps', steps)}</span>

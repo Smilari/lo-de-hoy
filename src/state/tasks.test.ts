@@ -4,7 +4,8 @@ import { createTask, TODAY_LIMIT, type Task, type TaskId } from '../domain/task'
 import {
   canPlanToday,
   diff,
-  doneHistory,
+  doneByDay,
+  searchDone,
   edgeOrder,
   emptyState,
   lists,
@@ -198,8 +199,8 @@ describe('diff and progress', () => {
   });
 });
 
-describe('doneHistory', () => {
-  it('lists completed tasks newest first, by day, up to a limit', () => {
+describe('done tasks', () => {
+  it('groups completed tasks by day, newest first, and finds them by their words', () => {
     const complete = (taskId: string, at: string) =>
       ({
         type: 'complete',
@@ -215,11 +216,19 @@ describe('doneHistory', () => {
       complete('b', '2026-12-13T08:00:00Z'),
       complete('ccc', '2026-12-13T18:00:00Z'),
     );
-    expect(doneHistory(state).map((d) => [d.day, d.tasks.map((t) => t.id)])).toEqual([
+    expect([...doneByDay(state)].map(([day, tasks]) => [day, tasks.map((t) => t.id)])).toEqual([
       ['2026-12-13', ['ccc', 'b']],
       ['2026-12-12', ['a']],
     ]);
-    expect(doneHistory(state, 1)).toHaveLength(1);
-    expect(doneHistory(seeded)).toEqual([]);
+    expect(doneByDay(seeded).size).toBe(0);
+
+    const days = new Map([
+      ['2026-12-13' as LocalDate, [{ ...make('x'), title: 'Análisis de sangre' }]],
+      ['2026-12-01' as LocalDate, [{ ...make('y'), title: 'Sangre', note: 'otro analisis' }]],
+    ]);
+    expect(searchDone(days, 'SANGRE analisis').map((d) => d.day)).toHaveLength(2);
+    expect(searchDone(days, 'sangre', 1)).toHaveLength(1);
+    expect(searchDone(days, 'piano')).toEqual([]);
+    expect(searchDone(days, '  ')).toEqual([]);
   });
 });

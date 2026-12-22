@@ -24,6 +24,7 @@ const KEYS: readonly (readonly [readonly string[], MessageKey])[] = [
 
 const GESTURES: readonly (readonly [MessageKey, MessageKey])[] = [
   ['shortcuts.drag', 'shortcuts.dragHint'],
+  ['shortcuts.rightClick', 'shortcuts.rightClickHint'],
   ['shortcuts.swipeRight', 'shortcuts.complete'],
   ['shortcuts.swipeLeft', 'shortcuts.delete'],
 ];

@@ -2065,22 +2065,6 @@ kbd {
   }
 }
 
-/* Done: the latest completed tasks, by day */
-.done-list__day + .done-list__day {
-  margin-top: var(--space-2);
-}
-
-.done-list__heading {
-  margin: var(--space-2) var(--space-2) 0;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  color: var(--color-muted);
-}
-
-.done-list .task-row__title {
-  color: var(--color-muted);
-}
-
 /* ---------- List changes (src/ui/viewTransition.ts) ----------
    Only task rows are named, so the rest of the page swaps without a fade. */
 ::view-transition-old(root),
@@ -2782,5 +2766,373 @@ html[data-crossfade]::view-transition-new(*) {
   .day-ring__fill,
   .day-ring--full .day-ring__check {
     transition: none;
+  }
+}
+
+/* ---------- The week in dots (src/ui/progress/WeekStrip.tsx) ---------- */
+.week-strip {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.week-strip__head,
+.week-strip__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.week-strip__head h2 {
+  padding-left: var(--space-2);
+  font-size: 1rem;
+}
+
+.week-strip__nav p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.icon-button--left svg {
+  transform: rotate(90deg);
+}
+
+.icon-button--right svg {
+  transform: rotate(-90deg);
+}
+
+.week-strip .icon-button:disabled {
+  opacity: 0.3;
+}
+
+.week-strip__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  animation: fade-in var(--duration-slow) var(--ease-standard);
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.week-day:not(:disabled):hover,
+.week-day[aria-expanded='true'] {
+  background: var(--color-accent-soft);
+}
+
+.week-day__name {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.week-day.is-today .week-day__name {
+  color: var(--color-accent);
+}
+
+.week-day__dot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+  animation: pop var(--duration-pop) var(--ease-pop);
+}
+
+/* An empty day is just quiet: a small mark, nothing missing. */
+.week-day__dot--0 {
+  background: radial-gradient(circle, var(--color-line-strong) 3px, transparent 3.5px);
+  animation: none;
+}
+
+.week-day__dot--1 {
+  background: color-mix(in srgb, var(--color-action) 28%, var(--color-surface));
+}
+
+.week-day__dot--2 {
+  background: color-mix(in srgb, var(--color-action) 50%, var(--color-surface));
+}
+
+.week-day__dot--3 {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+
+.week-day.is-today .week-day__dot {
+  border-color: var(--color-accent);
+}
+
+.done-day {
+  animation: rise var(--duration-slow) var(--ease-out);
+}
+
+.done-day__heading {
+  margin: var(--space-3) var(--space-2) 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-muted);
+}
+
+.done-day__heading::first-letter {
+  text-transform: uppercase;
+}
+
+.done-day .task-row__title {
+  color: var(--color-muted);
+}
+
+.week-strip__search input {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.week-strip__search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* ---------- Quick menu (src/ui/menu) ---------- */
+.menu {
+  position: fixed;
+  z-index: 60;
+  width: 248px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgb(8 9 30 / 0.35);
+  transform-origin: top left;
+  animation: menu-in 160ms var(--ease-out);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.menu__item:hover,
+.menu__item:focus-visible {
+  outline: none;
+  background: var(--color-accent-soft);
+}
+
+.menu__item:disabled {
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.menu__item--danger {
+  color: var(--color-danger-ink);
+}
+
+.menu__goal-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu__group {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--color-line);
+}
+
+.menu__label {
+  display: block;
+  padding: 0 var(--space-3) var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-muted);
+}
+
+.menu__chips,
+.menu__date {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+}
+
+.menu__chip {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.menu__chip::first-letter {
+  text-transform: uppercase;
+}
+
+.menu__chip:hover,
+.menu__chip:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+  background: var(--color-accent-soft);
+}
+
+.menu__date input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+/* ---------- A goal's path (src/ui/goals/GoalPath.tsx) ---------- */
+.goal-path {
+  display: flex;
+  align-items: center;
+  padding: var(--space-1) 0;
+}
+
+/* Every stop but the first draws the stretch that leads to it. */
+.goal-path__stop {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--goal);
+  border-radius: 50%;
+}
+
+.goal-path__stop + .goal-path__stop {
+  margin-left: 26px;
+}
+
+.goal-path__stop + .goal-path__stop::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1.5px);
+  right: calc(100% + 3px);
+  width: 26px;
+  height: 3px;
+  background: var(--goal);
+}
+
+.goal-path__stop.is-reached {
+  background: var(--goal);
+}
+
+.goal-path__stop.is-next {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--goal) 25%, transparent);
+}
+
+.goal-path__stop.is-missing {
+  border-style: dotted;
+  box-shadow: none;
+}
+
+.goal-path__end {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 40px;
+  margin-left: 6px;
+  color: var(--color-muted);
+}
+
+.goal-path__end::before {
+  content: '';
+  flex: 1;
+  margin-right: 4px;
+  border-top: 3px dotted var(--color-line-strong);
+}
+
+.goal-path__end svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.goal-path__earlier {
+  margin-right: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-muted);
+}
+
+.goal-path--small {
+  max-width: 180px;
+  padding: var(--space-2) 0 0;
+}
+
+.goal-path--small .goal-path__stop {
+  width: 10px;
+  height: 10px;
+  border-width: 2px;
+}
+
+.goal-path--small .goal-path__stop.is-next {
+  box-shadow: none;
+}
+
+.goal-path--small .goal-path__stop + .goal-path__stop {
+  margin-left: 14px;
+}
+
+.goal-path--small .goal-path__stop + .goal-path__stop::before {
+  top: calc(50% - 1px);
+  right: calc(100% + 2px);
+  width: 14px;
+  height: 2px;
+}
+
+.goal-path--small .goal-path__end::before {
+  border-top-width: 2px;
+}
+
+.goal-path--small .goal-path__end svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .done-day,
+  .week-strip__days,
+  .week-day__dot {
+    animation: none;
   }
 }
