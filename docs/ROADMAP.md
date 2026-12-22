@@ -8,7 +8,7 @@ One phase at a time. A phase is done when its exit criteria are met and `npm run
 | 2   | Parity with the old version | Done   |
 | 3   | Replace the old version     | Done   |
 | 4   | Clean and alive (design)    | Done   |
-| 5   | Glanceable progress         | Active |
+| 5   | Glanceable progress         | Done   |
 
 ## 1. Core from Moss
 
