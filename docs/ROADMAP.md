@@ -6,7 +6,7 @@ One phase at a time. A phase is done when its exit criteria are met and `npm run
 | --- | --------------------------- | ------- |
 | 1   | Core from Moss              | Done    |
 | 2   | Parity with the old version | Done    |
-| 3   | Replace the old version     | Active  |
+| 3   | Replace the old version     | Done    |
 | 4   | Clean and alive (design)    | Planned |
 | 5   | Glanceable progress         | Planned |
 
@@ -29,7 +29,7 @@ Everything the single-file version did that daily use relies on, before it is re
 
 ## 3. Replace the old version
 
-- Published in the Lo de Hoy artifact on 2026-12-15 (version `1797350803-076a`, previous `1797176863-09fe`). The old collections stay untouched, so the previous version can be republished if needed.
+- Published in the Lo de Hoy artifact on 2026-12-15 (version `1797350803-076a`, previous `1797176863-09fe`). After a week of daily use without going back, the old collections (`tareas`, `objetivos`, `repaso`) were deleted on 2026-12-22. The migration code stays for imports of old export files.
 - Exit: a week of daily use without going back.
 
 ## 4. Clean and alive (design)

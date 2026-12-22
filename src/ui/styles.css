@@ -2233,19 +2233,21 @@ kbd {
 
 /* The light breathes: it swells, brightens and drifts sideways, then settles back. */
 .sky:not(.sky--done)::before {
-  animation: breathe 9s ease-in-out infinite alternate;
+  animation: breathe 7s ease-in-out infinite alternate;
 }
 
 @keyframes breathe {
   from {
-    opacity: 0.45;
-    --sky-drift: -8%;
+    opacity: 0.2;
+    filter: brightness(0.9) saturate(1);
+    --sky-drift: -16%;
     --sky-reach: 0%;
   }
   to {
     opacity: 1;
-    --sky-drift: 8%;
-    --sky-reach: 24%;
+    filter: brightness(1.3) saturate(1.35);
+    --sky-drift: 16%;
+    --sky-reach: 45%;
   }
 }
 
